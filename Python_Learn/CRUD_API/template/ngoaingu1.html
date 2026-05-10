@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý Ngoại Ngữ</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1a56db;
+      --primary-light: #e8f0fe;
+      --danger: #dc3545;
+      --success: #198754;
+      --warning: #ffc107;
+      --bg: #f0f4ff;
+      --card-bg: #ffffff;
+      --border: #d1dce8;
+      --text: #1a2332;
+      --muted: #6b7c93;
+      --shadow: 0 2px 16px rgba(26, 86, 219, 0.08);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ===== LOGIN ===== */
+    #login-section {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #e8f0fe 0%, #f0f4ff 60%, #dde8ff 100%);
+    }
+
+    .login-box {
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 8px 40px rgba(26, 86, 219, 0.12);
+      border: 1px solid rgba(26, 86, 219, 0.08);
+      animation: fadeUp 0.4s ease;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .login-logo {
+      width: 56px;
+      height: 56px;
+      background: var(--primary);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1.25rem;
+      font-size: 26px;
+    }
+
+    .login-box h2 {
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      color: var(--text);
+    }
+
+    .login-subtitle {
+      text-align: center;
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-bottom: 1.75rem;
+    }
+
+    .form-label-custom {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .input-custom {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #f8faff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    .input-custom:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.1);
+      background: #fff;
+    }
+
+    .input-custom.is-invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.1);
+    }
+
+    .field-error {
+      font-size: 0.78rem;
+      color: var(--danger);
+      margin-top: 4px;
+      min-height: 18px;
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 11px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 0.5rem;
+    }
+
+    .btn-login:hover {
+      background: #1648c4;
+    }
+
+    .btn-login:active {
+      transform: scale(0.98);
+    }
+
+    /* ===== APP ===== */
+    #app-section {
+      display: none;
+      animation: fadeUp 0.35s ease;
+    }
+
+    .topbar {
+      background: var(--card-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 8px rgba(26, 86, 219, 0.06);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topbar-logo {
+      width: 34px;
+      height: 34px;
+      background: var(--primary);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .topbar-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Lang dropdown */
+    .lang-dropdown {
+      position: relative;
+    }
+
+    .lang-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+
+    .lang-toggle:hover {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(26, 86, 219, 0.08);
+    }
+
+    .lang-toggle .arrow {
+      font-size: 0.6rem;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+
+    .lang-dropdown.open .arrow {
+      transform: rotate(180deg);
+    }
+
+    .lang-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(26, 86, 219, 0.12);
+      overflow: hidden;
+      min-width: 140px;
+      z-index: 999;
+      animation: dropDown 0.15s ease;
+    }
+
+    @keyframes dropDown {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .lang-dropdown.open .lang-menu {
+      display: block;
+    }
+
+    .lang-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      transition: background 0.12s;
+    }
+
+    .lang-option:hover {
+      background: var(--primary-light);
+    }
+
+    .lang-option.active {
+      color: var(--primary);
+      font-weight: 700;
+      background: var(--primary-light);
+    }
+
+    .lang-option .check {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: var(--primary);
+      opacity: 0;
+    }
+
+    .lang-option.active .check {
+      opacity: 1;
+    }
+
+    /* User badge */
+    .user-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--primary-light);
+      border-radius: 20px;
+      padding: 4px 12px 4px 4px;
+    }
+
+    .user-avatar {
+      width: 26px;
+      height: 26px;
+      background: var(--primary);
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .user-name {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .btn-logout {
+      padding: 5px 13px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .btn-logout:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Main content */
+    .main-content {
+      padding: 1.75rem 1.5rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Form card */
+    .form-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 1.25rem;
+    }
+
+    .btn-action {
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn-action:active {
+      transform: scale(0.97);
+    }
+
+    .btn-action:hover {
+      opacity: 0.87;
+    }
+
+    .btn-success-custom {
+      background: #198754;
+      color: #fff;
+    }
+
+    .btn-warning-custom {
+      background: #e6a817;
+      color: #fff;
+    }
+
+    .btn-danger-custom {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-primary-custom {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Table card */
+    .table-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .table-header {
+      padding: 1rem 1.25rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .table-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .record-count {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #f0f4ff;
+      border-radius: 20px;
+      padding: 2px 10px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .data-table thead th {
+      background: #f8faff;
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr {
+      border-bottom: 1px solid #f0f2f5;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .data-table tbody tr:hover {
+      background: #f5f8ff;
+    }
+
+    .data-table tbody tr.selected {
+      background: var(--primary-light);
+    }
+
+    .data-table tbody td {
+      padding: 11px 14px;
+      color: var(--text);
+    }
+
+    .code-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: monospace;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== LOGIN ===== -->
+  <div id="login-section">
+
+    <!-- Lang dropdown on login page -->
+    <div style="position:fixed; top:1rem; right:1rem;">
+      <div class="lang-dropdown" id="login-lang-dd">
+        <button class="lang-toggle" onclick="toggleLangDD('login-lang-dd')">
+          <span id="login-lang-flag">🇻🇳</span>
+          <span id="login-lang-label">Tiếng Việt</span>
+          <span class="arrow">▼</span>
+        </button>
+        <div class="lang-menu">
+          <button class="lang-option active" onclick="setLang('vi','login-lang-dd')">🇻🇳 <span>Tiếng Việt</span> <span
+              class="check">✓</span></button>
+          <button class="lang-option" onclick="setLang('en','login-lang-dd')">🇬🇧 <span>English</span> <span
+              class="check">✓</span></button>
+          <button class="lang-option" onclick="setLang('zh','login-lang-dd')">🇨🇳 <span>中文简体</span> <span
+              class="check">✓</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="login-box">
+      <div class="login-logo">🌐</div>
+      <h2 id="login-title">Đăng nhập</h2>
+      <p class="login-subtitle" id="login-sub">Quản lý Ngoại Ngữ</p>
+
+      <div style="margin-bottom:14px;">
+        <label class="form-label-custom" id="lbl-username">Tên đăng nhập</label>
+        <input class="input-custom" id="login-user" type="text" autocomplete="username">
+        <div class="field-error" id="err-login-user"></div>
+      </div>
+
+      <div style="margin-bottom:18px;">
+        <label class="form-label-custom" id="lbl-password">Mật khẩu</label>
+        <input class="input-custom" id="login-pass" type="password" autocomplete="current-password">
+        <div class="field-error" id="err-login-pass"></div>
+      </div>
+
+      <button class="btn-login" id="btn-login-submit" onclick="doLogin()">Đăng nhập</button>
+
+      <p style="text-align:center; font-size:0.78rem; color:var(--muted); margin-top:1rem;" id="login-hint">
+        Demo: <strong>admin</strong> / <strong>1234</strong>
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== APP ===== -->
+  <div id="app-section">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-logo">🌐</div>
+        <span class="topbar-title" id="app-title">Quản lý Ngoại Ngữ</span>
+      </div>
+      <div class="topbar-right">
+        <div class="lang-dropdown" id="app-lang-dd">
+          <button class="lang-toggle" onclick="toggleLangDD('app-lang-dd')">
+            <span id="app-lang-flag">🇻🇳</span>
+            <span id="app-lang-label">Tiếng Việt</span>
+            <span class="arrow">▼</span>
+          </button>
+          <div class="lang-menu">
+            <button class="lang-option active" onclick="setLang('vi','app-lang-dd')">🇻🇳 <span>Tiếng Việt</span> <span
+                class="check">✓</span></button>
+            <button class="lang-option" onclick="setLang('en','app-lang-dd')">🇬🇧 <span>English</span> <span
+                class="check">✓</span></button>
+            <button class="lang-option" onclick="setLang('zh','app-lang-dd')">🇨🇳 <span>中文简体</span> <span
+                class="check">✓</span></button>
+          </div>
+        </div>
+        <div class="user-badge">
+          <div class="user-avatar" id="user-avatar">AD</div>
+          <span class="user-name" id="user-display">admin</span>
+        </div>
+        <button class="btn-logout" id="btn-logout" onclick="doLogout()">↩ Đăng xuất</button>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="main-content">
+
+      <!-- Form -->
+      <div class="form-card">
+        <div class="form-grid">
+          <div>
+            <label class="form-label-custom" id="lbl-ma">Mã ngoại ngữ</label>
+            <input class="input-custom" id="ma" placeholder="VD: NN01">
+            <div class="field-error" id="ma-error"></div>
+          </div>
+          <div>
+            <label class="form-label-custom" id="lbl-ten">Tên ngoại ngữ</label>
+            <input class="input-custom" id="ten" placeholder="VD: Tiếng Anh">
+            <div class="field-error" id="ten-error"></div>
+          </div>
+          <div>
+            <label class="form-label-custom" id="lbl-nguoi">Người sửa</label>
+            <input class="input-custom" id="user" placeholder="VD: admin">
+            <div class="field-error" id="user-error"></div>
+          </div>
+          <div>
+            <label class="form-label-custom" id="lbl-tgian">Thời gian</label>
+            <input class="input-custom" id="time" type="datetime-local">
+            <div class="field-error" id="time-error"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-action btn-success-custom" onclick="insert()">
+            ➕ <span id="t-add">Thêm</span>
+          </button>
+          <button class="btn-action btn-warning-custom" onclick="update()">
+            ✏️ <span id="t-edit">Sửa</span>
+          </button>
+          <button class="btn-action btn-danger-custom" onclick="del()">
+            🗑 <span id="t-del">Xóa</span>
+          </button>
+          <button class="btn-action btn-primary-custom" onclick="load()">
+            🔄 <span id="t-load">Load</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-card">
+        <div class="table-header">
+          <span class="table-title" id="tbl-title">Danh sách</span>
+          <span class="record-count" id="record-count">0 bản ghi</span>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th id="th-ma">Mã</th>
+                <th id="th-ten">Tên</th>
+                <th id="th-nguoi">Người sửa</th>
+                <th id="th-tgian">Thời gian</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr>
+                <td colspan="4" class="empty-state" id="empty-msg">Chưa có dữ liệu</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // ===== I18N =====
+    const i18n = {
+      vi: {
+        appTitle: "Quản lý Ngoại Ngữ",
+        loginTitle: "Đăng nhập",
+        loginSub: "Quản lý Ngoại Ngữ",
+        lblUsername: "Tên đăng nhập",
+        lblPassword: "Mật khẩu",
+        btnLogin: "Đăng nhập",
+        loginHint: 'Demo: <strong>admin</strong> / <strong>1234</strong>',
+        errEmpty: "Không được để trống",
+        errMaxLen: "Tối đa 10 ký tự",
+        errWrong: "Sai tên đăng nhập hoặc mật khẩu",
+        errTime: "Vui lòng chọn thời gian",
+        logout: "↩ Đăng xuất",
+        lbMa: "Mã ngoại ngữ",
+        lbTen: "Tên ngoại ngữ",
+        lbNguoi: "Người sửa",
+        lbTgian: "Thời gian",
+        add: "Thêm",
+        edit: "Sửa",
+        del: "Xóa",
+        load: "Load",
+        tblTitle: "Danh sách",
+        records: n => `${n} bản ghi`,
+        thMa: "Mã",
+        thTen: "Tên",
+        thNguoi: "Người sửa",
+        thTgian: "Thời gian",
+        emptyMsg: "Chưa có dữ liệu",
+        confirmDel: "Bạn có chắc muốn xóa không?",
+        alertSelect: "Vui lòng chọn dữ liệu từ bảng",
+        delFail: "Xóa thất bại"
+      },
+      en: {
+        appTitle: "Language Management",
+        loginTitle: "Sign in",
+        loginSub: "Language Management System",
+        lblUsername: "Username",
+        lblPassword: "Password",
+        btnLogin: "Sign in",
+        loginHint: 'Demo: <strong>admin</strong> / <strong>1234</strong>',
+        errEmpty: "This field is required",
+        errMaxLen: "Maximum 10 characters",
+        errWrong: "Incorrect username or password",
+        errTime: "Please select a time",
+        logout: "↩ Sign out",
+        lbMa: "Language code",
+        lbTen: "Language name",
+        lbNguoi: "Modified by",
+        lbTgian: "Date & time",
+        add: "Add",
+        edit: "Edit",
+        del: "Delete",
+        load: "Reload",
+        tblTitle: "Records",
+        records: n => `${n} record${n !== 1 ? 's' : ''}`,
+        thMa: "Code",
+        thTen: "Name",
+        thNguoi: "Modified by",
+        thTgian: "Date & time",
+        emptyMsg: "No records found",
+        confirmDel: "Are you sure you want to delete this record?",
+        alertSelect: "Please select a record from the table",
+        delFail: "Delete failed"
+      },
+      zh: {
+        appTitle: "外语管理系统",
+        loginTitle: "登录",
+        loginSub: "外语管理系统",
+        lblUsername: "用户名",
+        lblPassword: "密码",
+        btnLogin: "登录",
+        loginHint: '演示账号: <strong>admin</strong> / <strong>1234</strong>',
+        errEmpty: "此项不能为空",
+        errMaxLen: "最多10个字符",
+        errWrong: "用户名或密码错误",
+        errTime: "请选择时间",
+        logout: "↩ 退出",
+        lbMa: "外语代码",
+        lbTen: "外语名称",
+        lbNguoi: "修改人",
+        lbTgian: "时间",
+        add: "添加",
+        edit: "编辑",
+        del: "删除",
+        load: "刷新",
+        tblTitle: "列表",
+        records: n => `共 ${n} 条`,
+        thMa: "代码",
+        thTen: "名称",
+        thNguoi: "修改人",
+        thTgian: "时间",
+        emptyMsg: "暂无数据",
+        confirmDel: "确定要删除吗？",
+        alertSelect: "请先从列表中选择一条记录",
+        delFail: "删除失败"
+      }
+    }
+
+    let currentLang = localStorage.getItem('lang') || 'vi'
+    let currentUser = null
+
+    const LANG_META = {
+      vi: { flag: '🇻🇳', label: 'Tiếng Việt' },
+      en: { flag: '🇬🇧', label: 'English' },
+      zh: { flag: '🇨🇳', label: '中文简体' }
+    }
+
+    function toggleLangDD(ddId) {
+      const dd = document.getElementById(ddId)
+      const isOpen = dd.classList.contains('open')
+      // close all dropdowns first
+      document.querySelectorAll('.lang-dropdown').forEach(d => d.classList.remove('open'))
+      if (!isOpen) dd.classList.add('open')
+    }
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.lang-dropdown')) {
+        document.querySelectorAll('.lang-dropdown').forEach(d => d.classList.remove('open'))
+      }
+    })
+
+    function setLang(lang, ddId) {
+      currentLang = lang
+      localStorage.setItem('lang', lang)
+
+      const meta = LANG_META[lang]
+
+        // Update both dropdowns toggle label
+        ;['login-lang-flag', 'app-lang-flag'].forEach(id => {
+          const el = document.getElementById(id)
+          if (el) el.textContent = meta.flag
+        })
+        ;['login-lang-label', 'app-lang-label'].forEach(id => {
+          const el = document.getElementById(id)
+          if (el) el.textContent = meta.label
+        })
+
+      // Update active state in all lang-option buttons
+      document.querySelectorAll('.lang-dropdown .lang-option').forEach(btn => {
+        const isActive = btn.textContent.includes(meta.label) || btn.textContent.includes(meta.flag)
+        btn.classList.toggle('active', isActive)
+      })
+
+      // Close dropdown
+      document.querySelectorAll('.lang-dropdown').forEach(d => d.classList.remove('open'))
+
+      applyLang()
+    }
+
+    function applyLang() {
+      const t = i18n[currentLang]
+
+      // Login page
+      setText('login-title', t.loginTitle)
+      setText('login-sub', t.loginSub)
+      setText('lbl-username', t.lblUsername)
+      setText('lbl-password', t.lblPassword)
+      document.getElementById('btn-login-submit').textContent = t.btnLogin
+      document.getElementById('login-hint').innerHTML = t.loginHint
+
+      // App page
+      setText('app-title', t.appTitle)
+      document.getElementById('btn-logout').textContent = t.logout
+      setText('lbl-ma', t.lbMa)
+      setText('lbl-ten', t.lbTen)
+      setText('lbl-nguoi', t.lbNguoi)
+      setText('lbl-tgian', t.lbTgian)
+      setText('t-add', t.add)
+      setText('t-edit', t.edit)
+      setText('t-del', t.del)
+      setText('t-load', t.load)
+      setText('tbl-title', t.tblTitle)
+      setText('th-ma', t.thMa)
+      setText('th-ten', t.thTen)
+      setText('th-nguoi', t.thNguoi)
+      setText('th-tgian', t.thTgian)
+
+      // Re-render record count
+      const rows = document.querySelectorAll('#tableBody tr:not(.empty-row)').length
+      const emptyMsg = document.getElementById('empty-msg')
+      if (emptyMsg) emptyMsg.textContent = t.emptyMsg
+      updateCount(rows)
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id)
+      if (el) el.textContent = text
+    }
+
+    function updateCount(n) {
+      const el = document.getElementById('record-count')
+      if (el) el.textContent = i18n[currentLang].records(n)
+    }
+
+    // ===== AUTH =====
+    // Danh sách tài khoản mẫu — thay bằng API thật nếu cần
+    const ACCOUNTS = [
+      { username: 'admin', password: '1234' },
+      { username: 'user1', password: 'pass1' }
+    ]
+
+    function doLogin() {
+      const u = document.getElementById('login-user').value.trim()
+      const p = document.getElementById('login-pass').value.trim()
+      const t = i18n[currentLang]
+
+      clearLoginErrors()
+      let ok = true
+
+      if (!u) { showLoginError('err-login-user', t.errEmpty); ok = false }
+      if (!p) { showLoginError('err-login-pass', t.errEmpty); ok = false }
+      if (!ok) return
+
+      const found = ACCOUNTS.find(a => a.username === u && a.password === p)
+      if (!found) {
+        showLoginError('err-login-pass', t.errWrong)
+        document.getElementById('login-pass').classList.add('is-invalid')
+        return
+      }
+
+      currentUser = u
+      document.getElementById('login-section').style.display = 'none'
+      document.getElementById('app-section').style.display = 'block'
+      document.getElementById('user-display').textContent = u
+      document.getElementById('user-avatar').textContent = u.substring(0, 2).toUpperCase()
+      document.getElementById('user').value = u
+      load()
+    }
+
+    function doLogout() {
+      currentUser = null
+      document.getElementById('login-user').value = ''
+      document.getElementById('login-pass').value = ''
+      document.getElementById('app-section').style.display = 'none'
+      document.getElementById('login-section').style.display = 'flex'
+      clearAllErrors()
+      document.getElementById('tableBody').innerHTML =
+        `<tr class="empty-row"><td colspan="4" class="empty-state" id="empty-msg">${i18n[currentLang].emptyMsg}</td></tr>`
+    }
+
+    function showLoginError(id, msg) {
+      const el = document.getElementById(id)
+      if (el) el.textContent = msg
+      const inputId = id === 'err-login-user' ? 'login-user' : 'login-pass'
+      document.getElementById(inputId)?.classList.add('is-invalid')
+    }
+
+    function clearLoginErrors() {
+      ['err-login-user', 'err-login-pass'].forEach(id => {
+        const el = document.getElementById(id)
+        if (el) el.textContent = ''
+      })
+        ;['login-user', 'login-pass'].forEach(id =>
+          document.getElementById(id)?.classList.remove('is-invalid')
+        )
+    }
+
+    // Enter key on login
+    document.getElementById('login-pass').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doLogin()
+    })
+    document.getElementById('login-user').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('login-pass').focus()
+    })
+
+    // ===== VALIDATE (Form chính) =====
+    function validateForm() {
+      const t = i18n[currentLang]
+      const ma = getValue("ma")
+      const ten = getValue("ten")
+      const user = getValue("user")
+      const time = getValue("time")
+
+      clearAllErrors()
+      let isValid = true
+
+      if (!ma) { setError("ma", t.errEmpty); isValid = false }
+      else if (ma.length > 10) { setError("ma", t.errMaxLen); isValid = false }
+      if (!ten) { setError("ten", t.errEmpty); isValid = false }
+      if (!user) { setError("user", t.errEmpty); isValid = false }
+      if (!time) { setError("time", t.errTime); isValid = false }
+
+      return isValid
+    }
+
+    function setError(id, message) {
+      document.getElementById(id)?.classList.add("is-invalid")
+      const el = document.getElementById(id + "-error")
+      if (el) el.textContent = message
+    }
+
+    function clearError(id) {
+      document.getElementById(id)?.classList.remove("is-invalid")
+      const el = document.getElementById(id + "-error")
+      if (el) el.textContent = ""
+    }
+
+    function clearAllErrors() {
+      ["ma", "ten", "user", "time"].forEach(clearError)
+    }
+
+    function getValue(id) {
+      return document.getElementById(id)?.value || ""
+    }
+
+    // ===== FORMAT DATE =====
+    function formatDateTime(sqlDate) {
+      const d = new Date(sqlDate)
+      const yyyy = d.getFullYear()
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const dd = String(d.getDate()).padStart(2, '0')
+      const hh = String(d.getHours()).padStart(2, '0')
+      const min = String(d.getMinutes()).padStart(2, '0')
+      return `${yyyy}-${mm}-${dd}T${hh}:${min}`
+    }
+
+    function formatDisplay(sqlDate) {
+      const d = new Date(sqlDate)
+      if (isNaN(d)) return sqlDate
+      const yyyy = d.getFullYear()
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const dd = String(d.getDate()).padStart(2, '0')
+      const hh = String(d.getHours()).padStart(2, '0')
+      const min = String(d.getMinutes()).padStart(2, '0')
+      return `${dd}/${mm}/${yyyy} ${hh}:${min}`
+    }
+
+    const API = "http://127.0.0.1:8000"
+
+    // ===== CRUD =====
+    async function insert() {
+      if (!validateForm()) return
+      await fetch(`${API}/ngoaingu`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ma: getValue("ma"),
+          ten: getValue("ten"),
+          user: getValue("user"),
+          time: getValue("time")
+        })
+      })
+      load()
+    }
+
+    async function update() {
+      const ma = getValue("ma")
+      if (!ma) { alert(i18n[currentLang].alertSelect); return }
+      if (!validateForm()) return
+      await fetch(`${API}/ngoaingu/${ma}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ten: getValue("ten"),
+          user: getValue("user"),
+          time: getValue("time")
+        })
+      })
+      load()
+    }
+
+    async function del() {
+      const ma = getValue("ma")
+      if (!ma) { alert(i18n[currentLang].alertSelect); return }
+      if (!confirm(i18n[currentLang].confirmDel)) return
+
+      const res = await fetch(`${API}/ngoaingu/${ma}`, { method: "DELETE" })
+      if (!res.ok) { alert(i18n[currentLang].delFail); return }
+      load()
+    }
+
+    async function load() {
+      try {
+        const res = await fetch(`${API}/ngoaingu`)
+        const data = await res.json()
+        const body = document.getElementById("tableBody")
+        body.innerHTML = ""
+
+        if (!data.length) {
+          body.innerHTML = `<tr class="empty-row"><td colspan="4" class="empty-state" id="empty-msg">${i18n[currentLang].emptyMsg}</td></tr>`
+          updateCount(0)
+          return
+        }
+
+        data.forEach(x => {
+          const row = document.createElement('tr')
+          row.innerHTML = `
+        <td><span class="code-badge">${x.MaNgoaiNgu}</span></td>
+        <td>${x.TenNgoaiNgu}</td>
+        <td>${x.NguoiSua}</td>
+        <td>${formatDisplay(x.ThoiDiemSua)}</td>
+      `
+          row.addEventListener('click', () => {
+            document.querySelectorAll('#tableBody tr').forEach(r => r.classList.remove('selected'))
+            row.classList.add('selected')
+            fillForm(x.MaNgoaiNgu, x.TenNgoaiNgu, x.NguoiSua, x.ThoiDiemSua)
+          })
+          body.appendChild(row)
+        })
+
+        updateCount(data.length)
+      } catch (e) {
+        console.error("Load error:", e)
+      }
+    }
+
+    function fillForm(ma, ten, user, time) {
+      document.getElementById("ma").value = ma
+      document.getElementById("ten").value = ten
+      document.getElementById("user").value = user
+      document.getElementById("time").value = formatDateTime(time)
+      clearAllErrors()
+    }
+
+    // ===== INIT =====
+    applyLang()
+
+      // Init dropdown state from saved lang
+      ; (() => {
+        const meta = LANG_META[currentLang]
+          ;['login-lang-flag', 'app-lang-flag'].forEach(id => {
+            const el = document.getElementById(id)
+            if (el) el.textContent = meta.flag
+          })
+          ;['login-lang-label', 'app-lang-label'].forEach(id => {
+            const el = document.getElementById(id)
+            if (el) el.textContent = meta.label
+          })
+        document.querySelectorAll('.lang-dropdown .lang-option').forEach(btn => {
+          btn.classList.toggle('active', btn.textContent.includes(meta.label))
+        })
+      })()
+  </script>
+</body>
+
+</html>

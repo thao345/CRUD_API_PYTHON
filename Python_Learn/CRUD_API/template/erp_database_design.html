@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERP Database Design - SQL Server</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --accent5: #ef4444;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --text-bright: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0a0e1a 0%, #111827 50%, #0d1b2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+
+  header .logo {
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+
+  header .badge {
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  nav {
+    margin-left: auto;
+    display: flex;
+    gap: 4px;
+  }
+
+  nav button {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-dim);
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  nav button.active, nav button:hover {
+    background: rgba(0,212,255,0.1);
+    border-color: rgba(0,212,255,0.3);
+    color: var(--accent);
+  }
+
+  /* TABS */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ERD SECTION */
+  .erd-container {
+    padding: 30px 40px;
+  }
+
+  .section-title {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--text-bright), var(--text-dim));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .section-subtitle {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 30px;
+  }
+
+  /* MODULE GROUPS */
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+
+  .module-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .module-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(0,212,255,0.1);
+    transform: translateY(-2px);
+  }
+
+  .module-card.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 30px rgba(0,212,255,0.15);
+  }
+
+  .module-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .module-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .module-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-bright);
+    letter-spacing: 0.3px;
+  }
+
+  .module-desc {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .table-list {
+    padding: 12px 20px;
+  }
+
+  .table-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(30,58,95,0.5);
+  }
+
+  .table-item:last-child { border-bottom: none; }
+
+  .table-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 150px;
+    flex-shrink: 0;
+  }
+
+  .table-fields {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  .field-pk { color: var(--accent4); }
+  .field-fk { color: var(--accent3); }
+  .field-unique { color: var(--accent2); }
+
+  /* RELATIONSHIP DIAGRAM */
+  .rel-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 20px;
+  }
+
+  .rel-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-bright);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .rel-diagram {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .rel-node {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .rel-arrow {
+    color: var(--text-dim);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .rel-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  .rel-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* SQL SECTION */
+  .sql-container {
+    padding: 30px 40px;
+  }
+
+  .sql-nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+
+  .sql-nav button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .sql-nav button.active, .sql-nav button:hover {
+    background: rgba(124,58,237,0.15);
+    border-color: var(--accent2);
+    color: #a78bfa;
+  }
+
+  .sql-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .sql-block-header {
+    background: var(--surface2);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sql-block-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .copy-btn {
+    background: rgba(124,58,237,0.2);
+    border: 1px solid rgba(124,58,237,0.4);
+    color: #a78bfa;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Syne', sans-serif;
+  }
+
+  .copy-btn:hover { background: rgba(124,58,237,0.4); }
+
+  pre {
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-x: auto;
+    color: var(--text);
+    max-height: 600px;
+    overflow-y: auto;
+  }
+
+  pre::-webkit-scrollbar { width: 6px; height: 6px; }
+  pre::-webkit-scrollbar-track { background: var(--surface); }
+  pre::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .kw { color: #60a5fa; font-weight: 600; }
+  .type { color: #34d399; }
+  .str { color: #fbbf24; }
+  .cmt { color: #475569; font-style: italic; }
+  .tbl { color: #f472b6; }
+  .col { color: #a78bfa; }
+  .num { color: #fb923c; }
+
+  /* DOCS SECTION */
+  .docs-container {
+    padding: 30px 40px;
+    max-width: 960px;
+  }
+
+  .doc-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .doc-card h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-bright);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .doc-card p {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .doc-card ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .doc-card ul li {
+    padding: 6px 0;
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    border-bottom: 1px solid rgba(30,58,95,0.4);
+  }
+
+  .doc-card ul li:last-child { border-bottom: none; }
+
+  .doc-card ul li::before {
+    content: '→';
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .highlight-box {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+
+  .highlight-box code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .tag {
+    background: rgba(124,58,237,0.15);
+    border: 1px solid rgba(124,58,237,0.3);
+    color: #a78bfa;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .tag.green {
+    background: rgba(16,185,129,0.15);
+    border-color: rgba(16,185,129,0.3);
+    color: var(--accent3);
+  }
+
+  .tag.yellow {
+    background: rgba(245,158,11,0.15);
+    border-color: rgba(245,158,11,0.3);
+    color: var(--accent4);
+  }
+
+  .tag.red {
+    background: rgba(239,68,68,0.15);
+    border-color: rgba(239,68,68,0.3);
+    color: var(--accent5);
+  }
+
+  /* LEGEND */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .sql-tabs { display: none; }
+  .sql-tabs.active { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⬡ ERP Database Designer</div>
+  <span class="badge">SQL SERVER</span>
+  <nav>
+    <button class="active" onclick="showTab('erd')">ERD Diagram</button>
+    <button onclick="showTab('sql')">SQL Scripts</button>
+    <button onclick="showTab('docs')">Tài liệu</button>
+  </nav>
+</header>
+
+<!-- ===================== TAB: ERD ===================== -->
+<div id="tab-erd" class="tab-content active">
+<div class="erd-container">
+  <div class="section-title">Database Architecture</div>
+  <div class="section-subtitle">Thiết kế tổng thể ERP với phân quyền Permission-based — SQL Server</div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div> PK — Primary Key</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#10b981"></div> FK — Foreign Key</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#7c3aed"></div> UQ — Unique</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00d4ff"></div> Column thường</div>
+  </div>
+
+  <div class="modules-grid">
+
+    <!-- MODULE 1: AUTH & USERS -->
+    <div class="module-card" onclick="toggleCard(this)">
+      <div class="module-header">
+        <div class="module-icon" style="background:rgba(0,212,255,0.15);color:#00d4ff">👤</div>
+        <div>
+          <div class="module-name">MODULE 1 — Auth & Users</div>
+          <div class="module-desc">Xác thực, người dùng, phiên đăng nhập</div>
+        </div>
+      </div>
+      <div class="table-list">
+        <div class="table-item">
+          <div class="table-name">Users</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ UserID</span>, <span class="field-unique">▣ Username</span>, <span class="field-unique">▣ Email</span>,<br>
+            PasswordHash, Salt, FullName, Phone, Avatar,<br>
+            IsActive, IsLocked, FailedLoginCount,<br>
+            LastLoginAt, CreatedAt, UpdatedAt
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">UserSessions</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ SessionID</span>, <span class="field-fk">↗ UserID</span>,<br>
+            Token, RefreshToken, DeviceInfo, IPAddress,<br>
+            ExpiresAt, CreatedAt, IsRevoked
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">UserProfiles</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ ProfileID</span>, <span class="field-fk">↗ UserID</span>,<br>
+            Department, Position, EmployeeCode,<br>
+            DateOfBirth, Address, Notes
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">AuditLogs</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ LogID</span>, <span class="field-fk">↗ UserID</span>,<br>
+            Action, TableName, RecordID,<br>
+            OldValues, NewValues, IPAddress, CreatedAt
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE 2: ROLES & PERMISSIONS -->
+    <div class="module-card" onclick="toggleCard(this)">
+      <div class="module-header">
+        <div class="module-icon" style="background:rgba(124,58,237,0.15);color:#a78bfa">🔐</div>
+        <div>
+          <div class="module-name">MODULE 2 — Roles & Permissions</div>
+          <div class="module-desc">Phân quyền chi tiết theo từng chức năng</div>
+        </div>
+      </div>
+      <div class="table-list">
+        <div class="table-item">
+          <div class="table-name">Roles</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ RoleID</span>, RoleName, Description,<br>
+            IsSystem, IsActive, CreatedAt
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Permissions</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ PermissionID</span>, PermissionCode,<br>
+            PermissionName, Module, Action,<br>
+            Description, IsActive
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">RolePermissions</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ ID</span>, <span class="field-fk">↗ RoleID</span>, <span class="field-fk">↗ PermissionID</span>,<br>
+            GrantedAt, GrantedBy
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">UserRoles</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ ID</span>, <span class="field-fk">↗ UserID</span>, <span class="field-fk">↗ RoleID</span>,<br>
+            AssignedAt, AssignedBy, ExpiresAt
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">UserPermissions</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ ID</span>, <span class="field-fk">↗ UserID</span>, <span class="field-fk">↗ PermissionID</span>,<br>
+            IsGrant (1=Allow, 0=Deny), GrantedBy, ExpiresAt
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE 3: ORGANIZATION -->
+    <div class="module-card" onclick="toggleCard(this)">
+      <div class="module-header">
+        <div class="module-icon" style="background:rgba(16,185,129,0.15);color:#10b981">🏢</div>
+        <div>
+          <div class="module-name">MODULE 3 — Organization</div>
+          <div class="module-desc">Công ty, phòng ban, chi nhánh</div>
+        </div>
+      </div>
+      <div class="table-list">
+        <div class="table-item">
+          <div class="table-name">Companies</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ CompanyID</span>, CompanyName, TaxCode,<br>
+            Address, Phone, Email, Logo, IsActive
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Branches</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ BranchID</span>, <span class="field-fk">↗ CompanyID</span>,<br>
+            BranchName, Address, Phone, IsHeadquarter
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Departments</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ DeptID</span>, <span class="field-fk">↗ BranchID</span>, <span class="field-fk">↗ ParentDeptID</span>,<br>
+            DeptName, DeptCode, ManagerID, IsActive
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE 4: HR -->
+    <div class="module-card" onclick="toggleCard(this)">
+      <div class="module-header">
+        <div class="module-icon" style="background:rgba(245,158,11,0.15);color:#f59e0b">👥</div>
+        <div>
+          <div class="module-name">MODULE 4 — HR / Nhân sự</div>
+          <div class="module-desc">Nhân viên, hợp đồng, lương</div>
+        </div>
+      </div>
+      <div class="table-list">
+        <div class="table-item">
+          <div class="table-name">Employees</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ EmpID</span>, <span class="field-fk">↗ UserID</span>, <span class="field-fk">↗ DeptID</span>,<br>
+            EmpCode, FullName, Position, HireDate,<br>
+            Salary, Status, ContractType
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Contracts</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ ContractID</span>, <span class="field-fk">↗ EmpID</span>,<br>
+            ContractNo, StartDate, EndDate,<br>
+            ContractType, BaseSalary, SignedAt
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Payrolls</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ PayrollID</span>, <span class="field-fk">↗ EmpID</span>,<br>
+            Period, BasicSalary, Allowance, Deduction,<br>
+            NetSalary, PaidAt, Status
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Attendances</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ AttendID</span>, <span class="field-fk">↗ EmpID</span>,<br>
+            WorkDate, CheckIn, CheckOut,<br>
+            WorkingHours, Status, Note
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE 5: PRODUCT / INVENTORY -->
+    <div class="module-card" onclick="toggleCard(this)">
+      <div class="module-header">
+        <div class="module-icon" style="background:rgba(239,68,68,0.15);color:#f87171">📦</div>
+        <div>
+          <div class="module-name">MODULE 5 — Kho hàng / Sản phẩm</div>
+          <div class="module-desc">Sản phẩm, danh mục, tồn kho</div>
+        </div>
+      </div>
+      <div class="table-list">
+        <div class="table-item">
+          <div class="table-name">Categories</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ CatID</span>, <span class="field-fk">↗ ParentCatID</span>,<br>
+            CatName, CatCode, Description, IsActive
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Products</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ ProductID</span>, <span class="field-fk">↗ CatID</span>,<br>
+            ProductCode, ProductName, Unit, CostPrice,<br>
+            SalePrice, Description, Images, IsActive
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Warehouses</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ WarehouseID</span>, <span class="field-fk">↗ BranchID</span>,<br>
+            WarehouseName, Address, ManagerID
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Inventory</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ InvID</span>, <span class="field-fk">↗ ProductID</span>, <span class="field-fk">↗ WarehouseID</span>,<br>
+            Quantity, MinQuantity, MaxQuantity, UpdatedAt
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">StockTransactions</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ TxnID</span>, <span class="field-fk">↗ ProductID</span>, <span class="field-fk">↗ WarehouseID</span>,<br>
+            Type (IN/OUT/TRANSFER), Quantity,<br>
+            RefID, Note, CreatedBy, CreatedAt
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE 6: PURCHASE -->
+    <div class="module-card" onclick="toggleCard(this)">
+      <div class="module-header">
+        <div class="module-icon" style="background:rgba(16,185,129,0.15);color:#34d399">🛒</div>
+        <div>
+          <div class="module-name">MODULE 6 — Mua hàng</div>
+          <div class="module-desc">Nhà cung cấp, đơn mua, nhập kho</div>
+        </div>
+      </div>
+      <div class="table-list">
+        <div class="table-item">
+          <div class="table-name">Suppliers</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ SupplierID</span>, SupplierName, TaxCode,<br>
+            ContactPerson, Phone, Email, Address, IsActive
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">PurchaseOrders</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ POID</span>, <span class="field-fk">↗ SupplierID</span>,<br>
+            POCode, OrderDate, ExpectedDate,<br>
+            TotalAmount, Status, ApprovedBy, Note
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">PurchaseOrderDetails</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ PODetailID</span>, <span class="field-fk">↗ POID</span>, <span class="field-fk">↗ ProductID</span>,<br>
+            Quantity, UnitPrice, Discount, TotalPrice
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">GoodsReceipts</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ GRID</span>, <span class="field-fk">↗ POID</span>, <span class="field-fk">↗ WarehouseID</span>,<br>
+            ReceiptDate, ReceivedBy, Note, Status
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE 7: SALES -->
+    <div class="module-card" onclick="toggleCard(this)">
+      <div class="module-header">
+        <div class="module-icon" style="background:rgba(0,212,255,0.15);color:#00d4ff">💰</div>
+        <div>
+          <div class="module-name">MODULE 7 — Bán hàng</div>
+          <div class="module-desc">Khách hàng, đơn bán, hóa đơn</div>
+        </div>
+      </div>
+      <div class="table-list">
+        <div class="table-item">
+          <div class="table-name">Customers</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ CustomerID</span>, CustomerCode, FullName,<br>
+            Phone, Email, Address, TaxCode,<br>
+            CustomerType, IsActive
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">SalesOrders</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ SOID</span>, <span class="field-fk">↗ CustomerID</span>, <span class="field-fk">↗ EmpID</span>,<br>
+            SOCode, OrderDate, DeliveryDate,<br>
+            TotalAmount, Discount, Tax, Status
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">SalesOrderDetails</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ SODetailID</span>, <span class="field-fk">↗ SOID</span>, <span class="field-fk">↗ ProductID</span>,<br>
+            Quantity, UnitPrice, Discount, TotalPrice
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Invoices</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ InvoiceID</span>, <span class="field-fk">↗ SOID</span>,<br>
+            InvoiceNo, InvoiceDate, TotalAmount,<br>
+            PaidAmount, Status, DueDate
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODULE 8: FINANCE -->
+    <div class="module-card" onclick="toggleCard(this)">
+      <div class="module-header">
+        <div class="module-icon" style="background:rgba(245,158,11,0.15);color:#f59e0b">📊</div>
+        <div>
+          <div class="module-name">MODULE 8 — Tài chính / Kế toán</div>
+          <div class="module-desc">Thu chi, tài khoản, báo cáo tài chính</div>
+        </div>
+      </div>
+      <div class="table-list">
+        <div class="table-item">
+          <div class="table-name">Accounts</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ AccountID</span>, AccountCode, AccountName,<br>
+            AccountType (Asset/Liability/Equity/Revenue/Expense),<br>
+            Balance, IsActive
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Transactions</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ TxnID</span>, <span class="field-fk">↗ DebitAccountID</span>, <span class="field-fk">↗ CreditAccountID</span>,<br>
+            Amount, TxnDate, Description,<br>
+            RefType, RefID, CreatedBy
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Payments</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ PaymentID</span>, <span class="field-fk">↗ InvoiceID</span>,<br>
+            Amount, PaymentDate, PaymentMethod,<br>
+            Reference, Note, CreatedBy
+          </div>
+        </div>
+        <div class="table-item">
+          <div class="table-name">Budgets</div>
+          <div class="table-fields">
+            <span class="field-pk">⬡ BudgetID</span>, <span class="field-fk">↗ DeptID</span>,<br>
+            Period, Category, BudgetAmount,<br>
+            SpentAmount, Status
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RELATIONSHIP FLOW -->
+  <div class="rel-section">
+    <div class="rel-title">🔗 Luồng quan hệ chính</div>
+    <div style="display:flex;flex-direction:column;gap:16px;">
+      <div class="rel-diagram">
+        <div class="rel-group"><div class="rel-node" style="border-color:#00d4ff;color:#00d4ff">Users</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#a78bfa;color:#a78bfa">UserRoles</div><div class="rel-label">M</div></div>
+        <span class="rel-arrow">←──M──</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#a78bfa;color:#a78bfa">Roles</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#a78bfa;color:#a78bfa">RolePermissions</div><div class="rel-label">M</div></div>
+        <span class="rel-arrow">←──M──</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#a78bfa;color:#a78bfa">Permissions</div></div>
+      </div>
+      <div class="rel-diagram">
+        <div class="rel-group"><div class="rel-node" style="border-color:#10b981;color:#10b981">Companies</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#10b981;color:#10b981">Branches</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#10b981;color:#10b981">Departments</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#f59e0b;color:#f59e0b">Employees</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#f59e0b;color:#f59e0b">Payrolls</div></div>
+      </div>
+      <div class="rel-diagram">
+        <div class="rel-group"><div class="rel-node" style="border-color:#f87171;color:#f87171">Products</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#f87171;color:#f87171">Inventory</div></div>
+        <span style="margin:0 8px;color:#475569">|</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#f87171;color:#f87171">Products</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#00d4ff;color:#00d4ff">SODetails</div></div>
+        <span class="rel-arrow">←──M──</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#00d4ff;color:#00d4ff">SalesOrders</div><div class="rel-label">1</div></div>
+        <span class="rel-arrow">──M──→</span>
+        <div class="rel-group"><div class="rel-node" style="border-color:#f59e0b;color:#f59e0b">Invoices</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===================== TAB: SQL ===================== -->
+<div id="tab-sql" class="tab-content">
+<div class="sql-container">
+  <div class="section-title">SQL Scripts</div>
+  <div class="section-subtitle">Toàn bộ script tạo bảng cho SQL Server — theo thứ tự dependency</div>
+
+  <div class="sql-nav">
+    <button class="active" onclick="showSql('auth')">Auth & Users</button>
+    <button onclick="showSql('rbac')">Roles & Permissions</button>
+    <button onclick="showSql('org')">Organization</button>
+    <button onclick="showSql('hr')">HR / Nhân sự</button>
+    <button onclick="showSql('inventory')">Kho hàng</button>
+    <button onclick="showSql('sales')">Bán hàng</button>
+    <button onclick="showSql('finance')">Tài chính</button>
+    <button onclick="showSql('views')">Views & SPs</button>
+  </div>
+
+  <!-- AUTH -->
+  <div id="sql-auth" class="sql-tabs active">
+  <div class="sql-block">
+    <div class="sql-block-header">
+      <span class="sql-block-title">01_auth_users.sql</span>
+      <button class="copy-btn" onclick="copySQL('auth')">Copy</button>
+    </div>
+    <pre id="code-auth"><span class="cmt">-- ============================================
+-- MODULE 1: AUTHENTICATION & USERS
+-- SQL Server 2019+
+-- ============================================</span>
+
+<span class="kw">CREATE DATABASE</span> <span class="tbl">ERP_Database</span>;
+<span class="kw">GO</span>
+<span class="kw">USE</span> <span class="tbl">ERP_Database</span>;
+<span class="kw">GO</span>
+
+<span class="cmt">-- Bảng người dùng chính</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Users</span> (
+    <span class="col">UserID</span>           <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">Username</span>         <span class="type">NVARCHAR</span>(<span class="num">100</span>) <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">Email</span>            <span class="type">NVARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">PasswordHash</span>     <span class="type">NVARCHAR</span>(<span class="num">512</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Salt</span>             <span class="type">NVARCHAR</span>(<span class="num">256</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">FullName</span>         <span class="type">NVARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Phone</span>            <span class="type">NVARCHAR</span>(<span class="num">20</span>),
+    <span class="col">Avatar</span>           <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">IsActive</span>         <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="col">IsLocked</span>         <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+    <span class="col">FailedLoginCount</span> <span class="type">INT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+    <span class="col">LastLoginAt</span>      <span class="type">DATETIME2</span>,
+    <span class="col">CreatedAt</span>        <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="col">UpdatedAt</span>        <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="col">CreatedBy</span>        <span class="type">INT</span>
+);
+
+<span class="cmt">-- Bảng phiên đăng nhập (JWT / Refresh Token)</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">UserSessions</span> (
+    <span class="col">SessionID</span>    <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">UserID</span>       <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">Token</span>        <span class="type">NVARCHAR</span>(<span class="num">1000</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">RefreshToken</span> <span class="type">NVARCHAR</span>(<span class="num">500</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">DeviceInfo</span>   <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">IPAddress</span>    <span class="type">NVARCHAR</span>(<span class="num">50</span>),
+    <span class="col">ExpiresAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL</span>,
+    <span class="col">CreatedAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="col">IsRevoked</span>    <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Sessions_User</span> <span class="kw">FOREIGN KEY</span> (<span class="col">UserID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Users</span>(<span class="col">UserID</span>) <span class="kw">ON DELETE CASCADE</span>
+);
+
+<span class="cmt">-- Hồ sơ người dùng mở rộng</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">UserProfiles</span> (
+    <span class="col">ProfileID</span>    <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">UserID</span>       <span class="type">INT</span> <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">DeptID</span>       <span class="type">INT</span>,
+    <span class="col">Position</span>     <span class="type">NVARCHAR</span>(<span class="num">200</span>),
+    <span class="col">EmployeeCode</span> <span class="type">NVARCHAR</span>(<span class="num">50</span>) <span class="kw">UNIQUE</span>,
+    <span class="col">DateOfBirth</span>  <span class="type">DATE</span>,
+    <span class="col">Address</span>      <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">Notes</span>        <span class="type">NVARCHAR</span>(<span class="num">MAX</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Profile_User</span> <span class="kw">FOREIGN KEY</span> (<span class="col">UserID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Users</span>(<span class="col">UserID</span>) <span class="kw">ON DELETE CASCADE</span>
+);
+
+<span class="cmt">-- Nhật ký hành động (Audit Trail)</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">AuditLogs</span> (
+    <span class="col">LogID</span>      <span class="type">BIGINT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">UserID</span>     <span class="type">INT</span>,
+    <span class="col">Action</span>     <span class="type">NVARCHAR</span>(<span class="num">50</span>) <span class="kw">NOT NULL</span>, <span class="cmt">-- INSERT/UPDATE/DELETE/LOGIN</span>
+    <span class="col">TableName</span>  <span class="type">NVARCHAR</span>(<span class="num">100</span>),
+    <span class="col">RecordID</span>   <span class="type">NVARCHAR</span>(<span class="num">50</span>),
+    <span class="col">OldValues</span>  <span class="type">NVARCHAR</span>(<span class="num">MAX</span>), <span class="cmt">-- JSON</span>
+    <span class="col">NewValues</span>  <span class="type">NVARCHAR</span>(<span class="num">MAX</span>), <span class="cmt">-- JSON</span>
+    <span class="col">IPAddress</span>  <span class="type">NVARCHAR</span>(<span class="num">50</span>),
+    <span class="col">UserAgent</span>  <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">CreatedAt</span>  <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Audit_User</span> <span class="kw">FOREIGN KEY</span> (<span class="col">UserID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Users</span>(<span class="col">UserID</span>) <span class="kw">ON DELETE SET NULL</span>
+);
+
+<span class="cmt">-- Index tối ưu truy vấn</span>
+<span class="kw">CREATE INDEX</span> <span class="col">IX_Users_Email</span>     <span class="kw">ON</span> <span class="tbl">Users</span>(<span class="col">Email</span>);
+<span class="kw">CREATE INDEX</span> <span class="col">IX_Users_Username</span>  <span class="kw">ON</span> <span class="tbl">Users</span>(<span class="col">Username</span>);
+<span class="kw">CREATE INDEX</span> <span class="col">IX_Sessions_UserID</span> <span class="kw">ON</span> <span class="tbl">UserSessions</span>(<span class="col">UserID</span>);
+<span class="kw">CREATE INDEX</span> <span class="col">IX_AuditLogs_User</span>  <span class="kw">ON</span> <span class="tbl">AuditLogs</span>(<span class="col">UserID</span>, <span class="col">CreatedAt</span>);
+<span class="kw">GO</span></pre>
+  </div>
+  </div>
+
+  <!-- RBAC -->
+  <div id="sql-rbac" class="sql-tabs">
+  <div class="sql-block">
+    <div class="sql-block-header">
+      <span class="sql-block-title">02_roles_permissions.sql</span>
+      <button class="copy-btn" onclick="copySQL('rbac')">Copy</button>
+    </div>
+    <pre id="code-rbac"><span class="cmt">-- ============================================
+-- MODULE 2: ROLES & PERMISSIONS (RBAC + PBAC)
+-- Hỗ trợ: Role-based + Per-user override
+-- ============================================</span>
+
+<span class="cmt">-- Danh sách Roles</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Roles</span> (
+    <span class="col">RoleID</span>      <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">RoleName</span>    <span class="type">NVARCHAR</span>(<span class="num">100</span>) <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">RoleCode</span>    <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">Description</span> <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">IsSystem</span>    <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">0</span>, <span class="cmt">-- 1=không xóa được</span>
+    <span class="col">IsActive</span>    <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="col">CreatedAt</span>   <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>()
+);
+
+<span class="cmt">-- Danh sách Permissions (từng chức năng)</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Permissions</span> (
+    <span class="col">PermissionID</span>   <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">PermissionCode</span> <span class="type">NVARCHAR</span>(<span class="num">100</span>) <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">PermissionName</span> <span class="type">NVARCHAR</span>(<span class="num">200</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Module</span>         <span class="type">NVARCHAR</span>(<span class="num">100</span>) <span class="kw">NOT NULL</span>, <span class="cmt">-- HR, SALES, FINANCE...</span>
+    <span class="col">Action</span>         <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">NOT NULL</span>, <span class="cmt">-- VIEW, CREATE, EDIT, DELETE, APPROVE</span>
+    <span class="col">Description</span>    <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">IsActive</span>       <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>
+);
+
+<span class="cmt">-- Gán Permission cho Role</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">RolePermissions</span> (
+    <span class="col">ID</span>             <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">RoleID</span>         <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">PermissionID</span>   <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">GrantedAt</span>      <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="col">GrantedBy</span>      <span class="type">INT</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">UQ_RolePermission</span> <span class="kw">UNIQUE</span> (<span class="col">RoleID</span>, <span class="col">PermissionID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_RP_Role</span> <span class="kw">FOREIGN KEY</span> (<span class="col">RoleID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Roles</span>(<span class="col">RoleID</span>) <span class="kw">ON DELETE CASCADE</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_RP_Permission</span> <span class="kw">FOREIGN KEY</span> (<span class="col">PermissionID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Permissions</span>(<span class="col">PermissionID</span>) <span class="kw">ON DELETE CASCADE</span>
+);
+
+<span class="cmt">-- Gán Role cho User</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">UserRoles</span> (
+    <span class="col">ID</span>          <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">UserID</span>      <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">RoleID</span>      <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">AssignedAt</span>  <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="col">AssignedBy</span>  <span class="type">INT</span>,
+    <span class="col">ExpiresAt</span>   <span class="type">DATETIME2</span>, <span class="cmt">-- NULL = không hết hạn</span>
+    <span class="kw">CONSTRAINT</span> <span class="col">UQ_UserRole</span> <span class="kw">UNIQUE</span> (<span class="col">UserID</span>, <span class="col">RoleID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_UR_User</span> <span class="kw">FOREIGN KEY</span> (<span class="col">UserID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Users</span>(<span class="col">UserID</span>) <span class="kw">ON DELETE CASCADE</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_UR_Role</span> <span class="kw">FOREIGN KEY</span> (<span class="col">RoleID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Roles</span>(<span class="col">RoleID</span>) <span class="kw">ON DELETE CASCADE</span>
+);
+
+<span class="cmt">-- Override Permission trực tiếp cho User (Allow/Deny)</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">UserPermissions</span> (
+    <span class="col">ID</span>             <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">UserID</span>         <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">PermissionID</span>   <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">IsGrant</span>        <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>, <span class="cmt">-- 1=Allow, 0=Deny</span>
+    <span class="col">GrantedBy</span>      <span class="type">INT</span>,
+    <span class="col">ExpiresAt</span>      <span class="type">DATETIME2</span>,
+    <span class="col">Note</span>           <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">UQ_UserPermission</span> <span class="kw">UNIQUE</span> (<span class="col">UserID</span>, <span class="col">PermissionID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_UP_User</span> <span class="kw">FOREIGN KEY</span> (<span class="col">UserID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Users</span>(<span class="col">UserID</span>) <span class="kw">ON DELETE CASCADE</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_UP_Permission</span> <span class="kw">FOREIGN KEY</span> (<span class="col">PermissionID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Permissions</span>(<span class="col">PermissionID</span>) <span class="kw">ON DELETE CASCADE</span>
+);
+
+<span class="cmt">-- INSERT dữ liệu mẫu: Roles cơ bản</span>
+<span class="kw">INSERT INTO</span> <span class="tbl">Roles</span> (<span class="col">RoleName</span>, <span class="col">RoleCode</span>, <span class="col">Description</span>, <span class="col">IsSystem</span>) <span class="kw">VALUES</span>
+(<span class="str">N'Super Admin'</span>,    <span class="str">'SUPER_ADMIN'</span>,  <span class="str">N'Toàn quyền hệ thống'</span>,       <span class="num">1</span>),
+(<span class="str">N'Admin'</span>,          <span class="str">'ADMIN'</span>,        <span class="str">N'Quản trị hệ thống'</span>,         <span class="num">1</span>),
+(<span class="str">N'Kế toán trưởng'</span>, <span class="str">'CHIEF_ACC'</span>,   <span class="str">N'Phụ trách tài chính'</span>,       <span class="num">0</span>),
+(<span class="str">N'Nhân viên kế toán'</span>, <span class="str">'ACCOUNTANT'</span>, <span class="str">N'Nghiệp vụ kế toán'</span>,        <span class="num">0</span>),
+(<span class="str">N'Trưởng phòng kinh doanh'</span>, <span class="str">'SALES_MGR'</span>, <span class="str">N'Quản lý bán hàng'</span>,  <span class="num">0</span>),
+(<span class="str">N'Nhân viên bán hàng'</span>, <span class="str">'SALESPERSON'</span>, <span class="str">N'Thực hiện đơn bán'</span>,     <span class="num">0</span>),
+(<span class="str">N'Quản lý kho'</span>,    <span class="str">'WAREHOUSE_MGR'</span>, <span class="str">N'Quản lý tồn kho'</span>,        <span class="num">0</span>),
+(<span class="str">N'HR Manager'</span>,     <span class="str">'HR_MGR'</span>,       <span class="str">N'Quản lý nhân sự'</span>,          <span class="num">0</span>),
+(<span class="str">N'Viewer'</span>,         <span class="str">'VIEWER'</span>,       <span class="str">N'Chỉ xem báo cáo'</span>,          <span class="num">0</span>);
+
+<span class="cmt">-- INSERT Permissions chi tiết theo module</span>
+<span class="kw">INSERT INTO</span> <span class="tbl">Permissions</span> (<span class="col">PermissionCode</span>, <span class="col">PermissionName</span>, <span class="col">Module</span>, <span class="col">Action</span>) <span class="kw">VALUES</span>
+<span class="cmt">-- Users</span>
+(<span class="str">'USER.VIEW'</span>,    <span class="str">N'Xem danh sách người dùng'</span>, <span class="str">'USERS'</span>, <span class="str">'VIEW'</span>),
+(<span class="str">'USER.CREATE'</span>,  <span class="str">N'Tạo người dùng mới'</span>,       <span class="str">'USERS'</span>, <span class="str">'CREATE'</span>),
+(<span class="str">'USER.EDIT'</span>,    <span class="str">N'Sửa thông tin người dùng'</span>, <span class="str">'USERS'</span>, <span class="str">'EDIT'</span>),
+(<span class="str">'USER.DELETE'</span>,  <span class="str">N'Xóa người dùng'</span>,           <span class="str">'USERS'</span>, <span class="str">'DELETE'</span>),
+(<span class="str">'USER.LOCK'</span>,    <span class="str">N'Khóa/mở khóa tài khoản'</span>,  <span class="str">'USERS'</span>, <span class="str">'LOCK'</span>),
+<span class="cmt">-- Roles</span>
+(<span class="str">'ROLE.VIEW'</span>,    <span class="str">N'Xem danh sách vai trò'</span>,    <span class="str">'ROLES'</span>, <span class="str">'VIEW'</span>),
+(<span class="str">'ROLE.ASSIGN'</span>,  <span class="str">N'Gán vai trò cho người dùng'</span>,<span class="str">'ROLES'</span>, <span class="str">'ASSIGN'</span>),
+<span class="cmt">-- HR</span>
+(<span class="str">'HR.VIEW'</span>,      <span class="str">N'Xem thông tin nhân viên'</span>,  <span class="str">'HR'</span>, <span class="str">'VIEW'</span>),
+(<span class="str">'HR.CREATE'</span>,    <span class="str">N'Thêm nhân viên mới'</span>,       <span class="str">'HR'</span>, <span class="str">'CREATE'</span>),
+(<span class="str">'HR.EDIT'</span>,      <span class="str">N'Sửa thông tin nhân viên'</span>,  <span class="str">'HR'</span>, <span class="str">'EDIT'</span>),
+(<span class="str">'HR.DELETE'</span>,    <span class="str">N'Xóa nhân viên'</span>,            <span class="str">'HR'</span>, <span class="str">'DELETE'</span>),
+(<span class="str">'PAYROLL.VIEW'</span>, <span class="str">N'Xem bảng lương'</span>,           <span class="str">'HR'</span>, <span class="str">'VIEW'</span>),
+(<span class="str">'PAYROLL.APPROVE'</span>,<span class="str">N'Duyệt bảng lương'</span>,       <span class="str">'HR'</span>, <span class="str">'APPROVE'</span>),
+<span class="cmt">-- Sales</span>
+(<span class="str">'SALES.VIEW'</span>,   <span class="str">N'Xem đơn hàng bán'</span>,         <span class="str">'SALES'</span>, <span class="str">'VIEW'</span>),
+(<span class="str">'SALES.CREATE'</span>, <span class="str">N'Tạo đơn hàng bán'</span>,         <span class="str">'SALES'</span>, <span class="str">'CREATE'</span>),
+(<span class="str">'SALES.EDIT'</span>,   <span class="str">N'Sửa đơn hàng bán'</span>,         <span class="str">'SALES'</span>, <span class="str">'EDIT'</span>),
+(<span class="str">'SALES.DELETE'</span>, <span class="str">N'Xóa đơn hàng bán'</span>,         <span class="str">'SALES'</span>, <span class="str">'DELETE'</span>),
+(<span class="str">'SALES.APPROVE'</span>,<span class="str">N'Duyệt đơn hàng bán'</span>,       <span class="str">'SALES'</span>, <span class="str">'APPROVE'</span>),
+<span class="cmt">-- Purchase</span>
+(<span class="str">'PO.VIEW'</span>,      <span class="str">N'Xem đơn mua hàng'</span>,         <span class="str">'PURCHASE'</span>, <span class="str">'VIEW'</span>),
+(<span class="str">'PO.CREATE'</span>,    <span class="str">N'Tạo đơn mua hàng'</span>,         <span class="str">'PURCHASE'</span>, <span class="str">'CREATE'</span>),
+(<span class="str">'PO.APPROVE'</span>,   <span class="str">N'Duyệt đơn mua hàng'</span>,       <span class="str">'PURCHASE'</span>, <span class="str">'APPROVE'</span>),
+<span class="cmt">-- Inventory</span>
+(<span class="str">'INV.VIEW'</span>,     <span class="str">N'Xem tồn kho'</span>,              <span class="str">'INVENTORY'</span>, <span class="str">'VIEW'</span>),
+(<span class="str">'INV.ADJUST'</span>,   <span class="str">N'Điều chỉnh tồn kho'</span>,       <span class="str">'INVENTORY'</span>, <span class="str">'ADJUST'</span>),
+<span class="cmt">-- Finance</span>
+(<span class="str">'FIN.VIEW'</span>,     <span class="str">N'Xem báo cáo tài chính'</span>,    <span class="str">'FINANCE'</span>, <span class="str">'VIEW'</span>),
+(<span class="str">'FIN.APPROVE'</span>,  <span class="str">N'Duyệt giao dịch tài chính'</span>,<span class="str">'FINANCE'</span>, <span class="str">'APPROVE'</span>),
+(<span class="str">'FIN.EXPORT'</span>,   <span class="str">N'Xuất báo cáo tài chính'</span>,   <span class="str">'FINANCE'</span>, <span class="str">'EXPORT'</span>);
+<span class="kw">GO</span></pre>
+  </div>
+  </div>
+
+  <!-- ORG -->
+  <div id="sql-org" class="sql-tabs">
+  <div class="sql-block">
+    <div class="sql-block-header">
+      <span class="sql-block-title">03_organization.sql</span>
+      <button class="copy-btn" onclick="copySQL('org')">Copy</button>
+    </div>
+    <pre id="code-org"><span class="cmt">-- ============================================
+-- MODULE 3: ORGANIZATION STRUCTURE
+-- ============================================</span>
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Companies</span> (
+    <span class="col">CompanyID</span>    <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">CompanyName</span>  <span class="type">NVARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">TaxCode</span>      <span class="type">NVARCHAR</span>(<span class="num">20</span>)  <span class="kw">UNIQUE</span>,
+    <span class="col">Address</span>      <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">Phone</span>        <span class="type">NVARCHAR</span>(<span class="num">20</span>),
+    <span class="col">Email</span>        <span class="type">NVARCHAR</span>(<span class="num">255</span>),
+    <span class="col">Website</span>      <span class="type">NVARCHAR</span>(<span class="num">255</span>),
+    <span class="col">Logo</span>         <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">IsActive</span>     <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="col">CreatedAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>()
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Branches</span> (
+    <span class="col">BranchID</span>       <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">CompanyID</span>      <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">BranchName</span>     <span class="type">NVARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">BranchCode</span>     <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">UNIQUE</span>,
+    <span class="col">Address</span>        <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">Phone</span>          <span class="type">NVARCHAR</span>(<span class="num">20</span>),
+    <span class="col">IsHeadquarter</span>  <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+    <span class="col">IsActive</span>       <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Branch_Company</span> <span class="kw">FOREIGN KEY</span> (<span class="col">CompanyID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Companies</span>(<span class="col">CompanyID</span>)
+);
+
+<span class="cmt">-- Phòng ban - hỗ trợ cây phân cấp đệ quy</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Departments</span> (
+    <span class="col">DeptID</span>       <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">BranchID</span>     <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">ParentDeptID</span> <span class="type">INT</span>, <span class="cmt">-- NULL = phòng ban gốc</span>
+    <span class="col">DeptName</span>     <span class="type">NVARCHAR</span>(<span class="num">200</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">DeptCode</span>     <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">UNIQUE</span>,
+    <span class="col">ManagerID</span>    <span class="type">INT</span>, <span class="cmt">-- FK -> Employees</span>
+    <span class="col">IsActive</span>     <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="col">CreatedAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Dept_Branch</span> <span class="kw">FOREIGN KEY</span> (<span class="col">BranchID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Branches</span>(<span class="col">BranchID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Dept_Parent</span> <span class="kw">FOREIGN KEY</span> (<span class="col">ParentDeptID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Departments</span>(<span class="col">DeptID</span>)
+);
+<span class="kw">GO</span></pre>
+  </div>
+  </div>
+
+  <!-- HR -->
+  <div id="sql-hr" class="sql-tabs">
+  <div class="sql-block">
+    <div class="sql-block-header">
+      <span class="sql-block-title">04_hr_employees.sql</span>
+      <button class="copy-btn" onclick="copySQL('hr')">Copy</button>
+    </div>
+    <pre id="code-hr"><span class="cmt">-- ============================================
+-- MODULE 4: HR - NHÂN SỰ
+-- ============================================</span>
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Employees</span> (
+    <span class="col">EmpID</span>          <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">UserID</span>         <span class="type">INT</span> <span class="kw">UNIQUE</span>, <span class="cmt">-- liên kết tài khoản đăng nhập</span>
+    <span class="col">DeptID</span>         <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">EmpCode</span>        <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">FullName</span>       <span class="type">NVARCHAR</span>(<span class="num">255</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Position</span>       <span class="type">NVARCHAR</span>(<span class="num">200</span>),
+    <span class="col">HireDate</span>       <span class="type">DATE</span> <span class="kw">NOT NULL</span>,
+    <span class="col">TerminationDate</span> <span class="type">DATE</span>,
+    <span class="col">ContractType</span>   <span class="type">NVARCHAR</span>(<span class="num">50</span>), <span class="cmt">-- FULLTIME/PARTTIME/CONTRACT</span>
+    <span class="col">BaseSalary</span>     <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>),
+    <span class="col">Status</span>         <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'ACTIVE'</span>, <span class="cmt">-- ACTIVE/RESIGNED/TERMINATED</span>
+    <span class="col">Gender</span>         <span class="type">NVARCHAR</span>(<span class="num">10</span>),
+    <span class="col">DateOfBirth</span>    <span class="type">DATE</span>,
+    <span class="col">IDNumber</span>       <span class="type">NVARCHAR</span>(<span class="num">20</span>),
+    <span class="col">CreatedAt</span>      <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Emp_User</span> <span class="kw">FOREIGN KEY</span> (<span class="col">UserID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Users</span>(<span class="col">UserID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Emp_Dept</span> <span class="kw">FOREIGN KEY</span> (<span class="col">DeptID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Departments</span>(<span class="col">DeptID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Contracts</span> (
+    <span class="col">ContractID</span>   <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">EmpID</span>        <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">ContractNo</span>   <span class="type">NVARCHAR</span>(<span class="num">100</span>) <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">StartDate</span>    <span class="type">DATE</span> <span class="kw">NOT NULL</span>,
+    <span class="col">EndDate</span>      <span class="type">DATE</span>,
+    <span class="col">ContractType</span> <span class="type">NVARCHAR</span>(<span class="num">50</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">BaseSalary</span>   <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">SignedAt</span>     <span class="type">DATE</span>,
+    <span class="col">Status</span>       <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'ACTIVE'</span>,
+    <span class="col">Note</span>         <span class="type">NVARCHAR</span>(<span class="num">MAX</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Contract_Emp</span> <span class="kw">FOREIGN KEY</span> (<span class="col">EmpID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Employees</span>(<span class="col">EmpID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Payrolls</span> (
+    <span class="col">PayrollID</span>    <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">EmpID</span>        <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">Period</span>       <span class="type">NVARCHAR</span>(<span class="num">7</span>) <span class="kw">NOT NULL</span>, <span class="cmt">-- yyyy-MM</span>
+    <span class="col">BasicSalary</span>  <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Allowance</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">Deduction</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>, <span class="cmt">-- BHXH, thuế...</span>
+    <span class="col">NetSalary</span>    <span class="kw">AS</span> (<span class="col">BasicSalary</span> + <span class="col">Allowance</span> - <span class="col">Deduction</span>) <span class="kw">PERSISTED</span>,
+    <span class="col">WorkingDays</span>  <span class="type">DECIMAL</span>(<span class="num">5</span>,<span class="num">1</span>),
+    <span class="col">PaidAt</span>       <span class="type">DATE</span>,
+    <span class="col">Status</span>       <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'PENDING'</span>, <span class="cmt">-- PENDING/APPROVED/PAID</span>
+    <span class="col">ApprovedBy</span>   <span class="type">INT</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">UQ_Payroll</span> <span class="kw">UNIQUE</span> (<span class="col">EmpID</span>, <span class="col">Period</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Payroll_Emp</span> <span class="kw">FOREIGN KEY</span> (<span class="col">EmpID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Employees</span>(<span class="col">EmpID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Attendances</span> (
+    <span class="col">AttendID</span>     <span class="type">BIGINT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">EmpID</span>        <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">WorkDate</span>     <span class="type">DATE</span> <span class="kw">NOT NULL</span>,
+    <span class="col">CheckIn</span>      <span class="type">TIME</span>,
+    <span class="col">CheckOut</span>     <span class="type">TIME</span>,
+    <span class="col">WorkingHours</span> <span class="type">DECIMAL</span>(<span class="num">5</span>,<span class="num">2</span>),
+    <span class="col">Status</span>       <span class="type">NVARCHAR</span>(<span class="num">20</span>), <span class="cmt">-- PRESENT/ABSENT/LEAVE/LATE</span>
+    <span class="col">Note</span>         <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">UQ_Attendance</span> <span class="kw">UNIQUE</span> (<span class="col">EmpID</span>, <span class="col">WorkDate</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Attend_Emp</span> <span class="kw">FOREIGN KEY</span> (<span class="col">EmpID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Employees</span>(<span class="col">EmpID</span>)
+);
+<span class="kw">GO</span></pre>
+  </div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div id="sql-inventory" class="sql-tabs">
+  <div class="sql-block">
+    <div class="sql-block-header">
+      <span class="sql-block-title">05_inventory_products.sql</span>
+      <button class="copy-btn" onclick="copySQL('inventory')">Copy</button>
+    </div>
+    <pre id="code-inventory"><span class="cmt">-- ============================================
+-- MODULE 5: KHO HÀNG & SẢN PHẨM
+-- ============================================</span>
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Categories</span> (
+    <span class="col">CatID</span>        <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">ParentCatID</span>  <span class="type">INT</span>,
+    <span class="col">CatName</span>      <span class="type">NVARCHAR</span>(<span class="num">200</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">CatCode</span>      <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">UNIQUE</span>,
+    <span class="col">Description</span>  <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">SortOrder</span>    <span class="type">INT</span> <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">IsActive</span>     <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Cat_Parent</span> <span class="kw">FOREIGN KEY</span> (<span class="col">ParentCatID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Categories</span>(<span class="col">CatID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Products</span> (
+    <span class="col">ProductID</span>    <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">CatID</span>        <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">ProductCode</span>  <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">ProductName</span>  <span class="type">NVARCHAR</span>(<span class="num">300</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Barcode</span>      <span class="type">NVARCHAR</span>(<span class="num">100</span>) <span class="kw">UNIQUE</span>,
+    <span class="col">Unit</span>         <span class="type">NVARCHAR</span>(<span class="num">50</span>),
+    <span class="col">CostPrice</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">SalePrice</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">TaxRate</span>      <span class="type">DECIMAL</span>(<span class="num">5</span>,<span class="num">2</span>)  <span class="kw">DEFAULT</span> <span class="num">10</span>, <span class="cmt">-- VAT %</span>
+    <span class="col">Description</span>  <span class="type">NVARCHAR</span>(<span class="num">MAX</span>),
+    <span class="col">Images</span>       <span class="type">NVARCHAR</span>(<span class="num">MAX</span>), <span class="cmt">-- JSON array URLs</span>
+    <span class="col">IsActive</span>     <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="col">CreatedAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Product_Cat</span> <span class="kw">FOREIGN KEY</span> (<span class="col">CatID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Categories</span>(<span class="col">CatID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Warehouses</span> (
+    <span class="col">WarehouseID</span>  <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">BranchID</span>     <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">WarehouseName</span> <span class="type">NVARCHAR</span>(<span class="num">200</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Address</span>      <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">ManagerID</span>    <span class="type">INT</span>,
+    <span class="col">IsActive</span>     <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_WH_Branch</span> <span class="kw">FOREIGN KEY</span> (<span class="col">BranchID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Branches</span>(<span class="col">BranchID</span>)
+);
+
+<span class="cmt">-- Tồn kho theo sản phẩm + kho</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Inventory</span> (
+    <span class="col">InvID</span>        <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">ProductID</span>    <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">WarehouseID</span>  <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">Quantity</span>     <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">3</span>) <span class="kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+    <span class="col">MinQuantity</span>  <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">3</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">MaxQuantity</span>  <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">3</span>),
+    <span class="col">UpdatedAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">UQ_Inventory</span> <span class="kw">UNIQUE</span> (<span class="col">ProductID</span>, <span class="col">WarehouseID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Inv_Product</span> <span class="kw">FOREIGN KEY</span> (<span class="col">ProductID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Products</span>(<span class="col">ProductID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Inv_WH</span> <span class="kw">FOREIGN KEY</span> (<span class="col">WarehouseID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Warehouses</span>(<span class="col">WarehouseID</span>)
+);
+
+<span class="cmt">-- Lịch sử xuất nhập kho</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">StockTransactions</span> (
+    <span class="col">TxnID</span>        <span class="type">BIGINT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">ProductID</span>    <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">WarehouseID</span>  <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">TxnType</span>      <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">NOT NULL</span>, <span class="cmt">-- IN/OUT/TRANSFER/ADJUST</span>
+    <span class="col">Quantity</span>     <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">3</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">UnitPrice</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>),
+    <span class="col">RefType</span>      <span class="type">NVARCHAR</span>(<span class="num">50</span>), <span class="cmt">-- PO/SO/ADJUST</span>
+    <span class="col">RefID</span>        <span class="type">INT</span>,
+    <span class="col">Note</span>         <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">CreatedBy</span>    <span class="type">INT</span>,
+    <span class="col">CreatedAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_STxn_Product</span> <span class="kw">FOREIGN KEY</span> (<span class="col">ProductID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Products</span>(<span class="col">ProductID</span>)
+);
+<span class="kw">GO</span></pre>
+  </div>
+  </div>
+
+  <!-- SALES -->
+  <div id="sql-sales" class="sql-tabs">
+  <div class="sql-block">
+    <div class="sql-block-header">
+      <span class="sql-block-title">06_sales_purchase.sql</span>
+      <button class="copy-btn" onclick="copySQL('sales')">Copy</button>
+    </div>
+    <pre id="code-sales"><span class="cmt">-- ============================================
+-- MODULE 6+7: MUA HÀNG & BÁN HÀNG
+-- ============================================</span>
+
+<span class="cmt">-- NHÀ CUNG CẤP</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Suppliers</span> (
+    <span class="col">SupplierID</span>     <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">SupplierCode</span>   <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">SupplierName</span>   <span class="type">NVARCHAR</span>(<span class="num">300</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">TaxCode</span>        <span class="type">NVARCHAR</span>(<span class="num">20</span>),
+    <span class="col">ContactPerson</span>  <span class="type">NVARCHAR</span>(<span class="num">200</span>),
+    <span class="col">Phone</span>          <span class="type">NVARCHAR</span>(<span class="num">20</span>),
+    <span class="col">Email</span>          <span class="type">NVARCHAR</span>(<span class="num">255</span>),
+    <span class="col">Address</span>        <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">PaymentTerms</span>   <span class="type">INT</span>, <span class="cmt">-- Số ngày thanh toán</span>
+    <span class="col">IsActive</span>       <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>
+);
+
+<span class="cmt">-- ĐƠN MUA HÀNG</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">PurchaseOrders</span> (
+    <span class="col">POID</span>           <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">SupplierID</span>     <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">POCode</span>         <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">OrderDate</span>      <span class="type">DATE</span> <span class="kw">NOT NULL</span>,
+    <span class="col">ExpectedDate</span>   <span class="type">DATE</span>,
+    <span class="col">TotalAmount</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">Status</span>         <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'DRAFT'</span>, <span class="cmt">-- DRAFT/APPROVED/RECEIVED/CANCELLED</span>
+    <span class="col">ApprovedBy</span>     <span class="type">INT</span>,
+    <span class="col">ApprovedAt</span>     <span class="type">DATETIME2</span>,
+    <span class="col">Note</span>           <span class="type">NVARCHAR</span>(<span class="num">MAX</span>),
+    <span class="col">CreatedBy</span>      <span class="type">INT</span>,
+    <span class="col">CreatedAt</span>      <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_PO_Supplier</span> <span class="kw">FOREIGN KEY</span> (<span class="col">SupplierID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Suppliers</span>(<span class="col">SupplierID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">PurchaseOrderDetails</span> (
+    <span class="col">PODetailID</span>   <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">POID</span>         <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">ProductID</span>    <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">Quantity</span>     <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">3</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">UnitPrice</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Discount</span>     <span class="type">DECIMAL</span>(<span class="num">5</span>,<span class="num">2</span>)  <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">TotalPrice</span>   <span class="kw">AS</span> (<span class="col">Quantity</span> * <span class="col">UnitPrice</span> * (<span class="num">1</span> - <span class="col">Discount</span>/<span class="num">100</span>)) <span class="kw">PERSISTED</span>,
+    <span class="col">ReceivedQty</span>  <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">3</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_POD_PO</span>      <span class="kw">FOREIGN KEY</span> (<span class="col">POID</span>) <span class="kw">REFERENCES</span> <span class="tbl">PurchaseOrders</span>(<span class="col">POID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_POD_Product</span> <span class="kw">FOREIGN KEY</span> (<span class="col">ProductID</span>) <span class="kw">REFERENCES</span> <span class="tbl">Products</span>(<span class="col">ProductID</span>)
+);
+
+<span class="cmt">-- KHÁCH HÀNG</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Customers</span> (
+    <span class="col">CustomerID</span>   <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">CustomerCode</span> <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">FullName</span>     <span class="type">NVARCHAR</span>(<span class="num">300</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Phone</span>        <span class="type">NVARCHAR</span>(<span class="num">20</span>),
+    <span class="col">Email</span>        <span class="type">NVARCHAR</span>(<span class="num">255</span>),
+    <span class="col">Address</span>      <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">TaxCode</span>      <span class="type">NVARCHAR</span>(<span class="num">20</span>),
+    <span class="col">CustomerType</span> <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'RETAIL'</span>, <span class="cmt">-- RETAIL/WHOLESALE/VIP</span>
+    <span class="col">DebtLimit</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">IsActive</span>     <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>
+);
+
+<span class="cmt">-- ĐƠN BÁN HÀNG</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">SalesOrders</span> (
+    <span class="col">SOID</span>         <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">CustomerID</span>   <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">EmpID</span>        <span class="type">INT</span>, <span class="cmt">-- Nhân viên bán hàng</span>
+    <span class="col">SOCode</span>       <span class="type">NVARCHAR</span>(<span class="num">50</span>) <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">OrderDate</span>    <span class="type">DATE</span> <span class="kw">NOT NULL</span>,
+    <span class="col">DeliveryDate</span> <span class="type">DATE</span>,
+    <span class="col">SubTotal</span>     <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">Discount</span>     <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">Tax</span>          <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">TotalAmount</span>  <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">Status</span>       <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'DRAFT'</span>,
+    <span class="col">Note</span>         <span class="type">NVARCHAR</span>(<span class="num">MAX</span>),
+    <span class="col">CreatedBy</span>    <span class="type">INT</span>,
+    <span class="col">CreatedAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_SO_Customer</span> <span class="kw">FOREIGN KEY</span> (<span class="col">CustomerID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Customers</span>(<span class="col">CustomerID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">SalesOrderDetails</span> (
+    <span class="col">SODetailID</span>   <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">SOID</span>         <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">ProductID</span>    <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">Quantity</span>     <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">3</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">UnitPrice</span>    <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">Discount</span>     <span class="type">DECIMAL</span>(<span class="num">5</span>,<span class="num">2</span>)  <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">TaxRate</span>      <span class="type">DECIMAL</span>(<span class="num">5</span>,<span class="num">2</span>)  <span class="kw">DEFAULT</span> <span class="num">10</span>,
+    <span class="col">TotalPrice</span>   <span class="kw">AS</span> (<span class="col">Quantity</span> * <span class="col">UnitPrice</span> * (<span class="num">1</span> - <span class="col">Discount</span>/<span class="num">100</span>)) <span class="kw">PERSISTED</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_SOD_SO</span>      <span class="kw">FOREIGN KEY</span> (<span class="col">SOID</span>) <span class="kw">REFERENCES</span> <span class="tbl">SalesOrders</span>(<span class="col">SOID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_SOD_Product</span> <span class="kw">FOREIGN KEY</span> (<span class="col">ProductID</span>) <span class="kw">REFERENCES</span> <span class="tbl">Products</span>(<span class="col">ProductID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Invoices</span> (
+    <span class="col">InvoiceID</span>    <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">SOID</span>         <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">InvoiceNo</span>    <span class="type">NVARCHAR</span>(<span class="num">50</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">InvoiceDate</span>  <span class="type">DATE</span> <span class="kw">NOT NULL</span>,
+    <span class="col">DueDate</span>      <span class="type">DATE</span>,
+    <span class="col">TotalAmount</span>  <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">PaidAmount</span>   <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">Status</span>       <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'UNPAID'</span>, <span class="cmt">-- UNPAID/PARTIAL/PAID/OVERDUE</span>
+    <span class="col">CreatedBy</span>    <span class="type">INT</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Invoice_SO</span> <span class="kw">FOREIGN KEY</span> (<span class="col">SOID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">SalesOrders</span>(<span class="col">SOID</span>)
+);
+<span class="kw">GO</span></pre>
+  </div>
+  </div>
+
+  <!-- FINANCE -->
+  <div id="sql-finance" class="sql-tabs">
+  <div class="sql-block">
+    <div class="sql-block-header">
+      <span class="sql-block-title">07_finance_accounting.sql</span>
+      <button class="copy-btn" onclick="copySQL('finance')">Copy</button>
+    </div>
+    <pre id="code-finance"><span class="cmt">-- ============================================
+-- MODULE 8: TÀI CHÍNH / KẾ TOÁN
+-- ============================================</span>
+
+<span class="cmt">-- Hệ thống tài khoản kế toán</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Accounts</span> (
+    <span class="col">AccountID</span>    <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">AccountCode</span>  <span class="type">NVARCHAR</span>(<span class="num">20</span>)  <span class="kw">NOT NULL UNIQUE</span>,
+    <span class="col">AccountName</span>  <span class="type">NVARCHAR</span>(<span class="num">300</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">AccountType</span>  <span class="type">NVARCHAR</span>(<span class="num">30</span>)  <span class="kw">NOT NULL</span>, <span class="cmt">-- ASSET/LIABILITY/EQUITY/REVENUE/EXPENSE</span>
+    <span class="col">ParentID</span>     <span class="type">INT</span>,
+    <span class="col">Balance</span>      <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">IsActive</span>     <span class="type">BIT</span> <span class="kw">NOT NULL DEFAULT</span> <span class="num">1</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Account_Parent</span> <span class="kw">FOREIGN KEY</span> (<span class="col">ParentID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Accounts</span>(<span class="col">AccountID</span>)
+);
+
+<span class="cmt">-- Bút toán kép (Double-entry)</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">JournalEntries</span> (
+    <span class="col">JournalID</span>      <span class="type">BIGINT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">DebitAccountID</span> <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">CreditAccountID</span> <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">Amount</span>         <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">TxnDate</span>        <span class="type">DATE</span> <span class="kw">NOT NULL</span>,
+    <span class="col">Description</span>    <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">RefType</span>        <span class="type">NVARCHAR</span>(<span class="num">50</span>), <span class="cmt">-- INVOICE/PAYMENT/PAYROLL...</span>
+    <span class="col">RefID</span>          <span class="type">INT</span>,
+    <span class="col">PostedBy</span>       <span class="type">INT</span>,
+    <span class="col">PostedAt</span>       <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_JE_Debit</span>  <span class="kw">FOREIGN KEY</span> (<span class="col">DebitAccountID</span>)  <span class="kw">REFERENCES</span> <span class="tbl">Accounts</span>(<span class="col">AccountID</span>),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_JE_Credit</span> <span class="kw">FOREIGN KEY</span> (<span class="col">CreditAccountID</span>) <span class="kw">REFERENCES</span> <span class="tbl">Accounts</span>(<span class="col">AccountID</span>)
+);
+
+<span class="cmt">-- Phiếu thu/chi</span>
+<span class="kw">CREATE TABLE</span> <span class="tbl">Payments</span> (
+    <span class="col">PaymentID</span>    <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">PaymentType</span>  <span class="type">NVARCHAR</span>(<span class="num">10</span>) <span class="kw">NOT NULL</span>, <span class="cmt">-- RECEIVE/PAY</span>
+    <span class="col">InvoiceID</span>    <span class="type">INT</span>,
+    <span class="col">Amount</span>       <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">PaymentDate</span>  <span class="type">DATE</span> <span class="kw">NOT NULL</span>,
+    <span class="col">PaymentMethod</span> <span class="type">NVARCHAR</span>(<span class="num">50</span>), <span class="cmt">-- CASH/BANK_TRANSFER/CARD</span>
+    <span class="col">BankAccount</span>  <span class="type">NVARCHAR</span>(<span class="num">100</span>),
+    <span class="col">Reference</span>    <span class="type">NVARCHAR</span>(<span class="num">200</span>),
+    <span class="col">Note</span>         <span class="type">NVARCHAR</span>(<span class="num">500</span>),
+    <span class="col">Status</span>       <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'PENDING'</span>,
+    <span class="col">CreatedBy</span>    <span class="type">INT</span>,
+    <span class="col">CreatedAt</span>    <span class="type">DATETIME2</span> <span class="kw">NOT NULL DEFAULT</span> <span class="kw">GETDATE</span>(),
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Payment_Invoice</span> <span class="kw">FOREIGN KEY</span> (<span class="col">InvoiceID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Invoices</span>(<span class="col">InvoiceID</span>)
+);
+
+<span class="kw">CREATE TABLE</span> <span class="tbl">Budgets</span> (
+    <span class="col">BudgetID</span>     <span class="type">INT</span> <span class="kw">IDENTITY</span>(<span class="num">1</span>,<span class="num">1</span>) <span class="kw">PRIMARY KEY</span>,
+    <span class="col">DeptID</span>       <span class="type">INT</span> <span class="kw">NOT NULL</span>,
+    <span class="col">Period</span>       <span class="type">NVARCHAR</span>(<span class="num">7</span>) <span class="kw">NOT NULL</span>, <span class="cmt">-- yyyy-MM hoặc yyyy</span>
+    <span class="col">Category</span>    <span class="type">NVARCHAR</span>(<span class="num">100</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">BudgetAmount</span> <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">NOT NULL</span>,
+    <span class="col">SpentAmount</span>  <span class="type">DECIMAL</span>(<span class="num">18</span>,<span class="num">2</span>) <span class="kw">DEFAULT</span> <span class="num">0</span>,
+    <span class="col">Status</span>       <span class="type">NVARCHAR</span>(<span class="num">20</span>) <span class="kw">DEFAULT</span> <span class="str">'ACTIVE'</span>,
+    <span class="kw">CONSTRAINT</span> <span class="col">FK_Budget_Dept</span> <span class="kw">FOREIGN KEY</span> (<span class="col">DeptID</span>)
+        <span class="kw">REFERENCES</span> <span class="tbl">Departments</span>(<span class="col">DeptID</span>)
+);
+<span class="kw">GO</span></pre>
+  </div>
+  </div>
+
+  <!-- VIEWS -->
+  <div id="sql-views" class="sql-tabs">
+  <div class="sql-block">
+    <div class="sql-block-header">
+      <span class="sql-block-title">08_views_stored_procedures.sql</span>
+      <button class="copy-btn" onclick="copySQL('views')">Copy</button>
+    </div>
+    <pre id="code-views"><span class="cmt">-- ============================================
+-- VIEWS & STORED PROCEDURES QUAN TRỌNG
+-- ============================================</span>
+
+<span class="cmt">-- VIEW: Lấy tất cả permissions của user (Role + Override)</span>
+<span class="kw">CREATE OR ALTER VIEW</span> <span class="tbl">vw_UserEffectivePermissions</span> <span class="kw">AS</span>
+<span class="kw">SELECT DISTINCT</span>
+    u.<span class="col">UserID</span>,
+    u.<span class="col">Username</span>,
+    p.<span class="col">PermissionCode</span>,
+    p.<span class="col">Module</span>,
+    p.<span class="col">Action</span>,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> up.<span class="col">IsGrant</span> <span class="kw">IS NOT NULL THEN</span> up.<span class="col">IsGrant</span> <span class="cmt">-- Override cá nhân</span>
+        <span class="kw">ELSE</span> <span class="num">1</span>                                        <span class="cmt">-- Từ Role</span>
+    <span class="kw">END AS</span> <span class="col">IsGranted</span>
+<span class="kw">FROM</span> <span class="tbl">Users</span> u
+<span class="kw">JOIN</span> <span class="tbl">UserRoles</span> ur <span class="kw">ON</span> u.<span class="col">UserID</span> = ur.<span class="col">UserID</span>
+    <span class="kw">AND</span> (ur.<span class="col">ExpiresAt</span> <span class="kw">IS NULL OR</span> ur.<span class="col">ExpiresAt</span> > <span class="kw">GETDATE</span>())
+<span class="kw">JOIN</span> <span class="tbl">RolePermissions</span> rp <span class="kw">ON</span> ur.<span class="col">RoleID</span> = rp.<span class="col">RoleID</span>
+<span class="kw">JOIN</span> <span class="tbl">Permissions</span> p <span class="kw">ON</span> rp.<span class="col">PermissionID</span> = p.<span class="col">PermissionID</span>
+<span class="kw">LEFT JOIN</span> <span class="tbl">UserPermissions</span> up <span class="kw">ON</span> u.<span class="col">UserID</span> = up.<span class="col">UserID</span>
+    <span class="kw">AND</span> p.<span class="col">PermissionID</span> = up.<span class="col">PermissionID</span>
+    <span class="kw">AND</span> (up.<span class="col">ExpiresAt</span> <span class="kw">IS NULL OR</span> up.<span class="col">ExpiresAt</span> > <span class="kw">GETDATE</span>())
+<span class="kw">WHERE</span> u.<span class="col">IsActive</span> = <span class="num">1</span> <span class="kw">AND</span> p.<span class="col">IsActive</span> = <span class="num">1</span>;
+<span class="kw">GO</span>
+
+<span class="cmt">-- STORED PROCEDURE: Kiểm tra quyền user</span>
+<span class="kw">CREATE OR ALTER PROCEDURE</span> <span class="tbl">sp_CheckPermission</span>
+    <span class="col">@UserID</span>         <span class="type">INT</span>,
+    <span class="col">@PermissionCode</span> <span class="type">NVARCHAR</span>(<span class="num">100</span>),
+    <span class="col">@HasPermission</span>  <span class="type">BIT</span> <span class="kw">OUTPUT</span>
+<span class="kw">AS</span>
+<span class="kw">BEGIN</span>
+    <span class="kw">SET NOCOUNT ON</span>;
+    <span class="kw">SELECT</span> <span class="col">@HasPermission</span> = <span class="kw">ISNULL</span>(<span class="col">IsGranted</span>, <span class="num">0</span>)
+    <span class="kw">FROM</span> <span class="tbl">vw_UserEffectivePermissions</span>
+    <span class="kw">WHERE</span> <span class="col">UserID</span> = <span class="col">@UserID</span>
+      <span class="kw">AND</span> <span class="col">PermissionCode</span> = <span class="col">@PermissionCode</span>;
+
+    <span class="kw">IF</span> <span class="col">@HasPermission</span> <span class="kw">IS NULL</span>
+        <span class="kw">SET</span> <span class="col">@HasPermission</span> = <span class="num">0</span>;
+<span class="kw">END</span>;
+<span class="kw">GO</span>
+
+<span class="cmt">-- STORED PROCEDURE: Đăng nhập an toàn</span>
+<span class="kw">CREATE OR ALTER PROCEDURE</span> <span class="tbl">sp_Login</span>
+    <span class="col">@Username</span>  <span class="type">NVARCHAR</span>(<span class="num">100</span>),
+    <span class="col">@IPAddress</span> <span class="type">NVARCHAR</span>(<span class="num">50</span>)
+<span class="kw">AS</span>
+<span class="kw">BEGIN</span>
+    <span class="kw">SET NOCOUNT ON</span>;
+    <span class="kw">DECLARE</span> <span class="col">@UserID</span> <span class="type">INT</span>, <span class="col">@IsLocked</span> <span class="type">BIT</span>, <span class="col">@FailCount</span> <span class="type">INT</span>;
+
+    <span class="kw">SELECT</span> <span class="col">@UserID</span> = <span class="col">UserID</span>, <span class="col">@IsLocked</span> = <span class="col">IsLocked</span>,
+           <span class="col">@FailCount</span> = <span class="col">FailedLoginCount</span>
+    <span class="kw">FROM</span> <span class="tbl">Users</span>
+    <span class="kw">WHERE</span> (<span class="col">Username</span> = <span class="col">@Username</span> <span class="kw">OR</span> <span class="col">Email</span> = <span class="col">@Username</span>)
+      <span class="kw">AND</span> <span class="col">IsActive</span> = <span class="num">1</span>;
+
+    <span class="cmt">-- Ghi audit log</span>
+    <span class="kw">INSERT INTO</span> <span class="tbl">AuditLogs</span> (<span class="col">UserID</span>, <span class="col">Action</span>, <span class="col">IPAddress</span>)
+    <span class="kw">VALUES</span> (<span class="col">@UserID</span>, <span class="str">'LOGIN_ATTEMPT'</span>, <span class="col">@IPAddress</span>);
+
+    <span class="cmt">-- Trả về thông tin user + roles + permissions</span>
+    <span class="kw">SELECT</span> u.*, <span class="col">@IsLocked</span> <span class="kw">AS</span> <span class="col">AccountLocked</span>
+    <span class="kw">FROM</span> <span class="tbl">Users</span> u
+    <span class="kw">WHERE</span> u.<span class="col">UserID</span> = <span class="col">@UserID</span>;
+
+    <span class="kw">SELECT</span> r.<span class="col">RoleCode</span>, r.<span class="col">RoleName</span>
+    <span class="kw">FROM</span> <span class="tbl">UserRoles</span> ur
+    <span class="kw">JOIN</span> <span class="tbl">Roles</span> r <span class="kw">ON</span> ur.<span class="col">RoleID</span> = r.<span class="col">RoleID</span>
+    <span class="kw">WHERE</span> ur.<span class="col">UserID</span> = <span class="col">@UserID</span>
+      <span class="kw">AND</span> (ur.<span class="col">ExpiresAt</span> <span class="kw">IS NULL OR</span> ur.<span class="col">ExpiresAt</span> > <span class="kw">GETDATE</span>());
+
+    <span class="kw">SELECT</span> <span class="col">PermissionCode</span>, <span class="col">Module</span>, <span class="col">Action</span>, <span class="col">IsGranted</span>
+    <span class="kw">FROM</span> <span class="tbl">vw_UserEffectivePermissions</span>
+    <span class="kw">WHERE</span> <span class="col">UserID</span> = <span class="col">@UserID</span> <span class="kw">AND</span> <span class="col">IsGranted</span> = <span class="num">1</span>;
+<span class="kw">END</span>;
+<span class="kw">GO</span>
+
+<span class="cmt">-- VIEW: Dashboard tồn kho cảnh báo</span>
+<span class="kw">CREATE OR ALTER VIEW</span> <span class="tbl">vw_LowStockAlert</span> <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+    p.<span class="col">ProductCode</span>, p.<span class="col">ProductName</span>,
+    w.<span class="col">WarehouseName</span>,
+    i.<span class="col">Quantity</span>, i.<span class="col">MinQuantity</span>,
+    (i.<span class="col">MinQuantity</span> - i.<span class="col">Quantity</span>) <span class="kw">AS</span> <span class="col">ShortageQty</span>
+<span class="kw">FROM</span> <span class="tbl">Inventory</span> i
+<span class="kw">JOIN</span> <span class="tbl">Products</span> p   <span class="kw">ON</span> i.<span class="col">ProductID</span>   = p.<span class="col">ProductID</span>
+<span class="kw">JOIN</span> <span class="tbl">Warehouses</span> w <span class="kw">ON</span> i.<span class="col">WarehouseID</span> = w.<span class="col">WarehouseID</span>
+<span class="kw">WHERE</span> i.<span class="col">Quantity</span> <= i.<span class="col">MinQuantity</span>
+  <span class="kw">AND</span> p.<span class="col">IsActive</span> = <span class="num">1</span>;
+<span class="kw">GO</span>
+
+<span class="cmt">-- VIEW: Báo cáo doanh thu theo tháng</span>
+<span class="kw">CREATE OR ALTER VIEW</span> <span class="tbl">vw_MonthlyRevenue</span> <span class="kw">AS</span>
+<span class="kw">SELECT</span>
+    <span class="kw">FORMAT</span>(<span class="col">OrderDate</span>, <span class="str">'yyyy-MM'</span>) <span class="kw">AS</span> <span class="col">Period</span>,
+    <span class="kw">COUNT</span>(*) <span class="kw">AS</span> <span class="col">OrderCount</span>,
+    <span class="kw">SUM</span>(<span class="col">TotalAmount</span>) <span class="kw">AS</span> <span class="col">Revenue</span>,
+    <span class="kw">AVG</span>(<span class="col">TotalAmount</span>) <span class="kw">AS</span> <span class="col">AvgOrderValue</span>
+<span class="kw">FROM</span> <span class="tbl">SalesOrders</span>
+<span class="kw">WHERE</span> <span class="col">Status</span> <span class="kw">NOT IN</span> (<span class="str">'CANCELLED'</span>, <span class="str">'DRAFT'</span>)
+<span class="kw">GROUP BY FORMAT</span>(<span class="col">OrderDate</span>, <span class="str">'yyyy-MM'</span>);
+<span class="kw">GO</span></pre>
+  </div>
+  </div>
+
+</div>
+</div>
+
+<!-- ===================== TAB: DOCS ===================== -->
+<div id="tab-docs" class="tab-content">
+<div class="docs-container">
+  <div class="section-title">Tài liệu thiết kế</div>
+  <div class="section-subtitle">Giải thích chi tiết các quyết định kiến trúc database ERP</div>
+
+  <div class="doc-card">
+    <h3>🔐 Cơ chế phân quyền (Hybrid RBAC + PBAC)</h3>
+    <p>Hệ thống dùng mô hình lai: phân quyền theo Role (RBAC) kết hợp override trực tiếp theo Permission (PBAC). Đây là phương pháp linh hoạt nhất cho ERP thực tế.</p>
+    <ul>
+      <li><strong>UserRoles</strong> — gán 1+ Role cho mỗi user, có thể đặt ExpiresAt để tự động hết hạn</li>
+      <li><strong>RolePermissions</strong> — mỗi Role chứa tập hợp các Permission chi tiết</li>
+      <li><strong>UserPermissions.IsGrant</strong> — cho phép Allow (1) hoặc Deny (0) một permission cụ thể cho từng user, <em>ghi đè lên Role</em></li>
+      <li><strong>vw_UserEffectivePermissions</strong> — View tổng hợp quyền thực tế, ưu tiên UserPermissions nếu tồn tại</li>
+    </ul>
+    <div class="highlight-box">
+      <code>-- Kiểm tra quyền trong Python backend:<br>
+EXEC sp_CheckPermission @UserID=5, @PermissionCode='SALES.APPROVE', @HasPermission OUTPUT</code>
+    </div>
+  </div>
+
+  <div class="doc-card">
+    <h3>📋 Danh sách Permission Codes theo Module</h3>
+    <div class="tag-list">
+      <span class="tag">USER.VIEW</span><span class="tag">USER.CREATE</span><span class="tag">USER.EDIT</span><span class="tag">USER.DELETE</span><span class="tag">USER.LOCK</span>
+      <span class="tag green">HR.VIEW</span><span class="tag green">HR.CREATE</span><span class="tag green">HR.EDIT</span><span class="tag green">PAYROLL.VIEW</span><span class="tag green">PAYROLL.APPROVE</span>
+      <span class="tag yellow">SALES.VIEW</span><span class="tag yellow">SALES.CREATE</span><span class="tag yellow">SALES.EDIT</span><span class="tag yellow">SALES.APPROVE</span>
+      <span class="tag red">PO.VIEW</span><span class="tag red">PO.CREATE</span><span class="tag red">PO.APPROVE</span>
+      <span class="tag">INV.VIEW</span><span class="tag">INV.ADJUST</span>
+      <span class="tag green">FIN.VIEW</span><span class="tag green">FIN.APPROVE</span><span class="tag green">FIN.EXPORT</span>
+    </div>
+  </div>
+
+  <div class="doc-card">
+    <h3>🔒 Bảo mật mật khẩu</h3>
+    <p>Không lưu plaintext. Dùng bcrypt hoặc Argon2 từ Python backend.</p>
+    <ul>
+      <li>Trường <strong>Salt</strong> lưu riêng, <strong>PasswordHash</strong> = hash(password + salt)</li>
+      <li><strong>FailedLoginCount</strong> tự động tăng mỗi lần sai, khóa sau 5 lần</li>
+      <li><strong>UserSessions</strong> lưu JWT + RefreshToken, hỗ trợ đăng xuất từ xa (IsRevoked)</li>
+      <li>Mỗi hành động nhạy cảm ghi vào <strong>AuditLogs</strong> với OldValues/NewValues dạng JSON</li>
+    </ul>
+    <div class="highlight-box">
+      <code># Python example (bcrypt)<br>
+import bcrypt<br>
+hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt())</code>
+    </div>
+  </div>
+
+  <div class="doc-card">
+    <h3>📊 Thứ tự tạo bảng (Dependency Order)</h3>
+    <p>Chạy scripts theo đúng thứ tự để tránh lỗi FK constraint:</p>
+    <ul>
+      <li>01 — Users, UserSessions, UserProfiles, AuditLogs</li>
+      <li>02 — Roles, Permissions, RolePermissions, UserRoles, UserPermissions</li>
+      <li>03 — Companies → Branches → Departments</li>
+      <li>04 — Employees → Contracts, Payrolls, Attendances</li>
+      <li>05 — Categories → Products → Warehouses → Inventory → StockTransactions</li>
+      <li>06 — Suppliers → PurchaseOrders → PurchaseOrderDetails</li>
+      <li>07 — Customers → SalesOrders → SalesOrderDetails → Invoices</li>
+      <li>08 — Accounts → JournalEntries → Payments → Budgets</li>
+      <li>09 — Views & Stored Procedures (sau tất cả bảng)</li>
+    </ul>
+  </div>
+
+  <div class="doc-card">
+    <h3>⚡ Tích hợp Python Backend</h3>
+    <p>Gợi ý cấu trúc middleware kiểm tra quyền cho FastAPI / Django:</p>
+    <div class="highlight-box">
+      <code>
+# FastAPI middleware example<br>
+def require_permission(permission_code: str):<br>
+&nbsp;&nbsp;def decorator(func):<br>
+&nbsp;&nbsp;&nbsp;&nbsp;async def wrapper(current_user, *args, **kwargs):<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;perms = get_user_permissions(current_user.user_id)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if permission_code not in perms:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;raise HTTPException(403, "Forbidden")<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;return await func(*args, **kwargs)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;return wrapper<br>
+&nbsp;&nbsp;return decorator<br><br>
+@require_permission("SALES.APPROVE")<br>
+async def approve_order(order_id: int): ...
+      </code>
+    </div>
+  </div>
+
+  <div class="doc-card">
+    <h3>📈 Tổng quan hệ thống</h3>
+    <ul>
+      <li>Tổng số bảng: <strong>~35 bảng</strong> chính, sẵn sàng mở rộng</li>
+      <li>Roles mẫu: Super Admin, Admin, Kế toán trưởng, Nhân viên KT, Sales Manager, Salesperson, Warehouse Manager, HR Manager, Viewer</li>
+      <li>Computed columns (NetSalary, TotalPrice) dùng <strong>PERSISTED</strong> để tối ưu query</li>
+      <li>Hỗ trợ cấu trúc cây đệ quy: Departments (ParentDeptID), Categories (ParentCatID), Accounts (ParentID)</li>
+      <li>Tất cả bảng nghiệp vụ đều có CreatedAt / UpdatedAt để tracking</li>
+    </ul>
+  </div>
+
+</div>
+</div>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.querySelectorAll('nav button').forEach((b, i) => {
+    b.classList.toggle('active', ['erd','sql','docs'][i] === name);
+  });
+}
+
+function showSql(name) {
+  document.querySelectorAll('.sql-tabs').forEach(t => t.classList.remove('active'));
+  document.getElementById('sql-' + name).classList.add('active');
+  document.querySelectorAll('.sql-nav button').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(
+      {auth:'auth',rbac:'roles',org:'org',hr:'hr',inventory:'kho',sales:'bán',finance:'tài',views:'views'}[name] || name
+    ));
+  });
+}
+
+function toggleCard(card) {
+  card.classList.toggle('selected');
+}
+
+function copySQL(name) {
+  const el = document.getElementById('code-' + name);
+  const text = el.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    btn.style.background = 'rgba(16,185,129,0.3)';
+    btn.style.borderColor = '#10b981';
+    btn.style.color = '#10b981';
+    setTimeout(() => {
+      btn.textContent = 'Copy';
+      btn.style.background = '';
+      btn.style.borderColor = '';
+      btn.style.color = '';
+    }, 2000);
+  });
+}
+
+// Init sql nav
+document.querySelectorAll('.sql-nav button')[0].classList.add('active');
+</script>
+</body>
+</html>
